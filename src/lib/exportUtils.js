@@ -1,7 +1,7 @@
 import { jsPDF } from "jspdf";
 import { calculateSplits } from "./splitCalculator";
 
-export function exportCSV(trip, expenses, members) {
+export function exportCSV(trip, expenses, members, subgroups) {
   const rows = [
     ["Date", "Description", "Subgroup", "Paid By", "Amount", "Currency"],
   ];
@@ -16,7 +16,7 @@ export function exportCSV(trip, expenses, members) {
     ]);
   });
 
-  const splits = calculateSplits(expenses, members, trip.split_method || "equal");
+  const splits = calculateSplits(expenses, members, trip.split_method || "equal", subgroups);
   rows.push([]);
   rows.push(["SPLIT SUMMARY"]);
   rows.push(["Method", splits.methodLabel]);
@@ -49,7 +49,7 @@ export function exportCSV(trip, expenses, members) {
   downloadFile(csv, `${trip.name}_expenses.csv`, "text/csv");
 }
 
-export function exportPDF(trip, expenses, members) {
+export function exportPDF(trip, expenses, members, subgroups) {
   const doc = new jsPDF();
   const sym = trip.currency_symbol || "$";
   let y = 20;
@@ -86,7 +86,7 @@ export function exportPDF(trip, expenses, members) {
     y += 5;
   });
 
-  const splits = calculateSplits(expenses, members, trip.split_method || "equal");
+  const splits = calculateSplits(expenses, members, trip.split_method || "equal", subgroups);
   y += 6;
   if (y > 250) {
     doc.addPage();

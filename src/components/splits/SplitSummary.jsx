@@ -11,22 +11,22 @@ const METHOD_OPTIONS = [
   {
     value: "equal",
     label: "Equal Split",
-    desc: "All expenses divided equally among all members. Shows who's above/below their share.",
+    desc: "Each expense divided among its subgroup participants. Shows who's above/below their share.",
   },
   {
     value: "debt_settlement",
     label: "Debt Settlement",
-    desc: "Equal shares, then minimizes the number of transactions to settle up.",
+    desc: "Subgroup-aware shares, then minimizes the number of transactions to settle up.",
   },
 ];
 
-export default function SplitSummary({ trip, expenses, members, isAdmin, onMethodChange }) {
+export default function SplitSummary({ trip, expenses, members, subgroups, isAdmin, onMethodChange }) {
   const method = trip.split_method || "equal";
   const sym = trip.currency_symbol || "$";
 
   const result = useMemo(
-    () => calculateSplits(expenses, members, method),
-    [expenses, members, method]
+    () => calculateSplits(expenses, members, method, subgroups),
+    [expenses, members, method, subgroups]
   );
 
   return (

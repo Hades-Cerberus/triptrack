@@ -225,7 +225,12 @@ export default function TripDetail() {
         )}
 
         {tab === "subgroups" && (
-          <SubgroupManager subgroups={subgroups} tripId={id} onChanged={loadData} />
+          <SubgroupManager
+            subgroups={subgroups}
+            tripId={id}
+            members={members}
+            onChanged={loadData}
+          />
         )}
 
         {tab === "members" && (
@@ -252,6 +257,7 @@ export default function TripDetail() {
             trip={trip}
             expenses={expenses}
             members={members}
+            subgroups={subgroups}
             isAdmin={isAdmin}
             onMethodChange={handleMethodChange}
           />
@@ -272,6 +278,7 @@ export default function TripDetail() {
         trip={trip}
         expenses={expenses}
         members={members}
+        subgroups={subgroups}
       />
 
       {/* Share dialog */}

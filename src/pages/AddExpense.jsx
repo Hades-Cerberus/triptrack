@@ -37,7 +37,6 @@ export default function AddExpense() {
         ]);
         setSubgroups(sgs);
         setMembers(mbs);
-        setSplitBetween(mbs.map((m) => m.user_id));
       } catch (e) {
         console.error(e);
       }
@@ -45,6 +44,16 @@ export default function AddExpense() {
   }, [id]);
 
   const update = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+
+  const pickSubgroup = (sgId) => {
+    setForm((f) => ({ ...f, subgroup_id: sgId }));
+    const sg = subgroups.find((s) => s.id === sgId);
+    if (sg && sg.member_ids && sg.member_ids.length > 0) {
+      setSplitBetween(sg.member_ids);
+    } else {
+      setSplitBetween(members.map((m) => m.user_id));
+    }
+  };
 
   const toggleMember = (userId) => {
     setSplitBetween((prev) =>
@@ -55,12 +64,12 @@ export default function AddExpense() {
   };
 
   const handleSubmit = async () => {
-    if (!form.amount || !form.description.trim()) return;
+    if (!form.amount || !form.description.trim() || !form.subgroup_id) return;
     setSaving(true);
     try {
       await base44.entities.Expense.create({
         trip_id: id,
-        subgroup_id: form.subgroup_id || null,
+        subgroup_id: form.subgroup_id,
         amount: parseFloat(form.amount),
         description: form.description.trim(),
         paid_by: user.id,
@@ -133,27 +142,21 @@ export default function AddExpense() {
           />
         </div>
 
-        {/* Subgroup */}
-        {subgroups.length > 0 && (
-          <div>
-            <Label>Category</Label>
+        {/* Subgroup (required) */}
+        <div>
+          <Label>Category *</Label>
+          {subgroups.length === 0 ? (
+            <p className="text-sm text-muted-foreground mt-1 p-3 rounded-xl bg-secondary/50 border border-border">
+              No subgroups yet. Ask the trip admin to create categories first
+              (e.g. Food, Lodging, Alcohol).
+            </p>
+          ) : (
             <div className="flex gap-2 flex-wrap mt-1">
-              <button
-                type="button"
-                onClick={() => update("subgroup_id", "")}
-                className={`px-3 py-1.5 rounded-full text-sm font-medium border transition-colors ${
-                  !form.subgroup_id
-                    ? "bg-primary text-primary-foreground border-primary"
-                    : "bg-card border-border text-muted-foreground"
-                }`}
-              >
-                None
-              </button>
               {subgroups.map((sg) => (
                 <button
                   key={sg.id}
                   type="button"
-                  onClick={() => update("subgroup_id", sg.id)}
+                  onClick={() => pickSubgroup(sg.id)}
                   className={`px-3 py-1.5 rounded-full text-sm font-medium border transition-colors ${
                     form.subgroup_id === sg.id
                       ? "bg-primary text-primary-foreground border-primary"
@@ -164,8 +167,8 @@ export default function AddExpense() {
                 </button>
               ))}
             </div>
-          </div>
-        )}
+          )}
+        </div>
 
         {/* Receipt */}
         <div>
@@ -182,7 +185,7 @@ export default function AddExpense() {
         <div>
           <Label>Split Between</Label>
           <p className="text-xs text-muted-foreground mb-2">
-            Tap to include or exclude members from this expense.
+            Auto-filled from the subgroup. Tap to tweak who shares this expense.
           </p>
           <div className="space-y-2">
             {members.map((m) => (
@@ -217,7 +220,7 @@ export default function AddExpense() {
         {/* Submit */}
         <Button
           onClick={handleSubmit}
-          disabled={saving || !form.amount || !form.description.trim()}
+          disabled={saving || !form.amount || !form.description.trim() || !form.subgroup_id}
           className="w-full rounded-xl h-12 text-base"
         >
           {saving ? (

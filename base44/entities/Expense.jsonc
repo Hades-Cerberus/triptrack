@@ -45,6 +45,7 @@
   },
   "required": [
     "trip_id",
+    "subgroup_id",
     "amount",
     "description",
     "paid_by"

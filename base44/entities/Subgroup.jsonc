@@ -19,6 +19,13 @@
       "type": "string",
       "default": "Tag",
       "title": "Icon Name"
+    },
+    "member_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "title": "Member User IDs"
     }
   },
   "required": [

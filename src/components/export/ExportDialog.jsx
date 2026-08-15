@@ -10,14 +10,14 @@ import { Button } from "@/components/ui/button";
 import { FileText, FileSpreadsheet } from "lucide-react";
 import { exportCSV, exportPDF } from "@/lib/exportUtils";
 
-export default function ExportDialog({ open, onClose, trip, expenses, members }) {
+export default function ExportDialog({ open, onClose, trip, expenses, members, subgroups }) {
   const handleCSV = () => {
-    exportCSV(trip, expenses, members);
+    exportCSV(trip, expenses, members, subgroups);
     onClose();
   };
 
   const handlePDF = () => {
-    exportPDF(trip, expenses, members);
+    exportPDF(trip, expenses, members, subgroups);
     onClose();
   };
 
