@@ -1,0 +1,28 @@
+{
+  "name": "Subgroup",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "title": "Subgroup Name"
+    },
+    "trip_id": {
+      "type": "string",
+      "title": "Trip ID"
+    },
+    "color": {
+      "type": "string",
+      "default": "orange",
+      "title": "Color"
+    },
+    "icon": {
+      "type": "string",
+      "default": "Tag",
+      "title": "Icon Name"
+    }
+  },
+  "required": [
+    "name",
+    "trip_id"
+  ]
+}

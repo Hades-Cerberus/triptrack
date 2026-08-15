@@ -1,0 +1,301 @@
+import React, { useState, useEffect, useCallback } from "react";
+import { useParams, useNavigate, Link } from "react-router-dom";
+import {
+  ArrowLeft,
+  Plus,
+  Tag,
+  Users,
+  PieChart,
+  Download,
+  Share2,
+  Settings,
+  MapPin,
+  Calendar,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { base44 } from "@/api/base44Client";
+import ExpenseItem from "@/components/expenses/ExpenseItem";
+import SubgroupManager from "@/components/trips/SubgroupManager";
+import MemberList from "@/components/trips/MemberList";
+import SplitSummary from "@/components/splits/SplitSummary";
+import ExportDialog from "@/components/export/ExportDialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+
+const TABS = [
+  { id: "expenses", label: "Expenses", icon: Tag },
+  { id: "subgroups", label: "Categories", icon: Settings },
+  { id: "members", label: "Members", icon: Users },
+  { id: "splits", label: "Splits", icon: PieChart },
+];
+
+export default function TripDetail() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const [trip, setTrip] = useState(null);
+  const [expenses, setExpenses] = useState([]);
+  const [subgroups, setSubgroups] = useState([]);
+  const [members, setMembers] = useState([]);
+  const [currentMember, setCurrentMember] = useState(null);
+  const [tab, setTab] = useState("expenses");
+  const [showExport, setShowExport] = useState(false);
+  const [showShare, setShowShare] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  const loadData = useCallback(async () => {
+    try {
+      const me = await base44.auth.me();
+      const t = await base44.entities.Trip.get(id);
+      setTrip(t);
+      const [mbs, exps, sgs] = await Promise.all([
+        base44.entities.TripMember.filter({ trip_id: id }),
+        base44.entities.Expense.filter({ trip_id: id }, "-date"),
+        base44.entities.Subgroup.filter({ trip_id: id }),
+      ]);
+      setMembers(mbs);
+      setExpenses(exps);
+      setSubgroups(sgs);
+      setCurrentMember(mbs.find((m) => m.user_id === me.id));
+    } catch (e) {
+      console.error(e);
+    }
+    setLoading(false);
+  }, [id]);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  const isAdmin = currentMember?.role === "admin";
+  const sym = trip?.currency_symbol || "$";
+
+  const handleMethodChange = async (method) => {
+    if (!isAdmin) return;
+    try {
+      const updated = await base44.entities.Trip.update(trip.id, { split_method: method });
+      setTrip(updated);
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const handleShare = async () => {
+    const url = `${window.location.origin}/join?code=${trip.invite_code}`;
+    try {
+      await navigator.share({ title: trip.name, text: `Join my trip on TripSplitter!`, url });
+    } catch {
+      try {
+        await navigator.clipboard.writeText(url);
+        alert("Invite link copied!");
+      } catch {
+        setShowShare(true);
+      }
+    }
+  };
+
+  const getSubgroupName = (sgId) => subgroups.find((sg) => sg.id === sgId)?.name;
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="w-8 h-8 border-4 border-secondary border-t-primary rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  if (!trip) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-background gap-4">
+        <p className="text-muted-foreground">Trip not found.</p>
+        <Link to="/">
+          <Button variant="outline">Go Home</Button>
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-background pb-20">
+      {/* Header */}
+      <header className="sticky top-0 z-10 bg-background/80 backdrop-blur-md border-b border-border">
+        <div className="max-w-2xl mx-auto px-4 py-3 flex items-center gap-3">
+          <button
+            onClick={() => navigate("/")}
+            className="p-2 -ml-2 rounded-lg hover:bg-secondary"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </button>
+          <div className="flex-1 min-w-0">
+            <h1 className="font-bold text-lg text-foreground truncate">{trip.name}</h1>
+            {trip.destination && (
+              <p className="text-xs text-muted-foreground flex items-center gap-1">
+                <MapPin className="w-3 h-3" />
+                {trip.destination}
+              </p>
+            )}
+          </div>
+          <button
+            onClick={handleShare}
+            className="p-2 rounded-lg text-muted-foreground hover:bg-secondary"
+          >
+            <Share2 className="w-5 h-5" />
+          </button>
+          <button
+            onClick={() => setShowExport(true)}
+            className="p-2 rounded-lg text-muted-foreground hover:bg-secondary"
+          >
+            <Download className="w-5 h-5" />
+          </button>
+        </div>
+      </header>
+
+      <main className="max-w-2xl mx-auto px-4 py-4">
+        {/* Total banner */}
+        <div className="mb-4 rounded-2xl bg-gradient-to-br from-primary to-accent p-5 text-white">
+          <p className="text-white/80 text-xs uppercase tracking-wide">Total Expenses</p>
+          <p className="text-3xl font-bold">
+            {sym}
+            {expenses.reduce((s, e) => s + (e.amount || 0), 0).toFixed(2)}
+          </p>
+          <div className="flex items-center gap-4 mt-2 text-sm text-white/90">
+            <span className="flex items-center gap-1">
+              <Users className="w-3.5 h-3.5" />
+              {members.length} members
+            </span>
+            <span className="flex items-center gap-1">
+              <Tag className="w-3.5 h-3.5" />
+              {expenses.length} expenses
+            </span>
+            {trip.start_date && (
+              <span className="flex items-center gap-1">
+                <Calendar className="w-3.5 h-3.5" />
+                {new Date(trip.start_date).toLocaleDateString("en", { month: "short", day: "numeric" })}
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Tabs */}
+        <div className="flex gap-1 mb-4 overflow-x-auto pb-1">
+          {TABS.map((t) => {
+            const Icon = t.icon;
+            return (
+              <button
+                key={t.id}
+                onClick={() => setTab(t.id)}
+                className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-colors ${
+                  tab === t.id
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-card text-muted-foreground border border-border"
+                }`}
+              >
+                <Icon className="w-4 h-4" />
+                {t.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Tab content */}
+        {tab === "expenses" && (
+          <div className="space-y-2">
+            {expenses.length === 0 ? (
+              <div className="text-center py-12 rounded-2xl border-2 border-dashed border-border">
+                <Tag className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
+                <p className="text-muted-foreground font-medium">No expenses yet</p>
+                <p className="text-sm text-muted-foreground mt-1">
+                  Tap the + button to add your first expense.
+                </p>
+              </div>
+            ) : (
+              expenses.map((e) => (
+                <ExpenseItem
+                  key={e.id}
+                  expense={e}
+                  currencySymbol={sym}
+                  subgroupName={getSubgroupName(e.subgroup_id)}
+                />
+              ))
+            )}
+          </div>
+        )}
+
+        {tab === "subgroups" && (
+          <SubgroupManager subgroups={subgroups} tripId={id} onChanged={loadData} />
+        )}
+
+        {tab === "members" && (
+          <div className="space-y-4">
+            <div className="p-4 rounded-xl bg-secondary/50 border border-border">
+              <p className="text-sm text-muted-foreground">
+                Share this invite code with friends so they can join:
+              </p>
+              <div className="flex items-center gap-2 mt-2">
+                <code className="flex-1 px-3 py-2 bg-card rounded-lg font-mono font-bold text-primary text-lg tracking-widest text-center border border-border">
+                  {trip.invite_code}
+                </code>
+                <Button variant="outline" size="sm" onClick={() => setShowShare(true)}>
+                  <Share2 className="w-4 h-4" />
+                </Button>
+              </div>
+            </div>
+            <MemberList members={members} />
+          </div>
+        )}
+
+        {tab === "splits" && (
+          <SplitSummary
+            trip={trip}
+            expenses={expenses}
+            members={members}
+            isAdmin={isAdmin}
+            onMethodChange={handleMethodChange}
+          />
+        )}
+      </main>
+
+      {/* Floating add button */}
+      <button
+        onClick={() => navigate(`/trip/${id}/add`)}
+        className="fixed bottom-6 right-6 w-14 h-14 rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30 flex items-center justify-center hover:scale-105 transition-transform"
+      >
+        <Plus className="w-6 h-6" />
+      </button>
+
+      <ExportDialog
+        open={showExport}
+        onClose={() => setShowExport(false)}
+        trip={trip}
+        expenses={expenses}
+        members={members}
+      />
+
+      {/* Share dialog */}
+      <Dialog open={showShare} onOpenChange={setShowShare}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Share Trip</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            <p className="text-sm text-muted-foreground">
+              Share this link or invite code with your travel group:
+            </p>
+            <div className="p-3 rounded-lg bg-secondary break-all text-sm">
+              {window.location.origin}/join?code={trip.invite_code}
+            </div>
+            <div className="p-3 rounded-lg bg-secondary text-center">
+              <p className="text-xs text-muted-foreground mb-1">Invite Code</p>
+              <code className="font-mono font-bold text-primary text-xl tracking-widest">
+                {trip.invite_code}
+              </code>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

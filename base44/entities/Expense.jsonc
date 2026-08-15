@@ -1,0 +1,52 @@
+{
+  "name": "Expense",
+  "type": "object",
+  "properties": {
+    "trip_id": {
+      "type": "string",
+      "title": "Trip ID"
+    },
+    "subgroup_id": {
+      "type": "string",
+      "title": "Subgroup ID"
+    },
+    "amount": {
+      "type": "number",
+      "title": "Amount"
+    },
+    "description": {
+      "type": "string",
+      "title": "Description"
+    },
+    "paid_by": {
+      "type": "string",
+      "title": "Paid By User ID"
+    },
+    "paid_by_name": {
+      "type": "string",
+      "title": "Paid By Name"
+    },
+    "date": {
+      "type": "string",
+      "format": "date",
+      "title": "Date"
+    },
+    "receipt_url": {
+      "type": "string",
+      "title": "Receipt Image URL"
+    },
+    "split_between": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "title": "Split Between User IDs"
+    }
+  },
+  "required": [
+    "trip_id",
+    "amount",
+    "description",
+    "paid_by"
+  ]
+}

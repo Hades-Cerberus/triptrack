@@ -1,0 +1,232 @@
+import React, { useState, useEffect } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import { ArrowLeft, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { base44 } from "@/api/base44Client";
+import ReceiptUpload from "@/components/expenses/ReceiptUpload";
+
+export default function AddExpense() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const [user, setUser] = useState(null);
+  const [trip, setTrip] = useState(null);
+  const [subgroups, setSubgroups] = useState([]);
+  const [members, setMembers] = useState([]);
+  const [form, setForm] = useState({
+    amount: "",
+    description: "",
+    date: new Date().toISOString().slice(0, 10),
+    subgroup_id: "",
+    receipt_url: "",
+  });
+  const [splitBetween, setSplitBetween] = useState([]);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const me = await base44.auth.me();
+        setUser(me);
+        const t = await base44.entities.Trip.get(id);
+        setTrip(t);
+        const [sgs, mbs] = await Promise.all([
+          base44.entities.Subgroup.filter({ trip_id: id }),
+          base44.entities.TripMember.filter({ trip_id: id }),
+        ]);
+        setSubgroups(sgs);
+        setMembers(mbs);
+        setSplitBetween(mbs.map((m) => m.user_id));
+      } catch (e) {
+        console.error(e);
+      }
+    })();
+  }, [id]);
+
+  const update = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+
+  const toggleMember = (userId) => {
+    setSplitBetween((prev) =>
+      prev.includes(userId)
+        ? prev.filter((u) => u !== userId)
+        : [...prev, userId]
+    );
+  };
+
+  const handleSubmit = async () => {
+    if (!form.amount || !form.description.trim()) return;
+    setSaving(true);
+    try {
+      await base44.entities.Expense.create({
+        trip_id: id,
+        subgroup_id: form.subgroup_id || null,
+        amount: parseFloat(form.amount),
+        description: form.description.trim(),
+        paid_by: user.id,
+        paid_by_name: user.full_name || user.email,
+        date: form.date,
+        receipt_url: form.receipt_url || null,
+        split_between: splitBetween,
+      });
+      navigate(`/trip/${id}`);
+    } catch (e) {
+      console.error(e);
+    }
+    setSaving(false);
+  };
+
+  const sym = trip?.currency_symbol || "$";
+
+  return (
+    <div className="min-h-screen bg-background">
+      <header className="sticky top-0 z-10 bg-background/80 backdrop-blur-md border-b border-border">
+        <div className="max-w-2xl mx-auto px-4 py-3 flex items-center gap-3">
+          <button
+            onClick={() => navigate(`/trip/${id}`)}
+            className="p-2 -ml-2 rounded-lg hover:bg-secondary"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </button>
+          <h1 className="font-bold text-lg text-foreground">Add Expense</h1>
+        </div>
+      </header>
+
+      <main className="max-w-2xl mx-auto px-4 py-6 space-y-5">
+        {/* Amount */}
+        <div className="text-center py-4">
+          <Label className="text-muted-foreground text-sm">Amount</Label>
+          <div className="flex items-center justify-center gap-1 mt-2">
+            <span className="text-3xl font-bold text-muted-foreground">{sym}</span>
+            <Input
+              type="number"
+              inputMode="decimal"
+              step="0.01"
+              value={form.amount}
+              onChange={(e) => update("amount", e.target.value)}
+              placeholder="0.00"
+              className="text-3xl font-bold text-center border-0 border-b-2 rounded-none focus-visible:ring-0 max-w-[200px]"
+              autoFocus
+            />
+          </div>
+        </div>
+
+        {/* Description */}
+        <div>
+          <Label htmlFor="desc">What was it for?</Label>
+          <Input
+            id="desc"
+            value={form.description}
+            onChange={(e) => update("description", e.target.value)}
+            placeholder="Dinner at the beach"
+          />
+        </div>
+
+        {/* Date */}
+        <div>
+          <Label htmlFor="date">Date</Label>
+          <Input
+            id="date"
+            type="date"
+            value={form.date}
+            onChange={(e) => update("date", e.target.value)}
+          />
+        </div>
+
+        {/* Subgroup */}
+        {subgroups.length > 0 && (
+          <div>
+            <Label>Category</Label>
+            <div className="flex gap-2 flex-wrap mt-1">
+              <button
+                type="button"
+                onClick={() => update("subgroup_id", "")}
+                className={`px-3 py-1.5 rounded-full text-sm font-medium border transition-colors ${
+                  !form.subgroup_id
+                    ? "bg-primary text-primary-foreground border-primary"
+                    : "bg-card border-border text-muted-foreground"
+                }`}
+              >
+                None
+              </button>
+              {subgroups.map((sg) => (
+                <button
+                  key={sg.id}
+                  type="button"
+                  onClick={() => update("subgroup_id", sg.id)}
+                  className={`px-3 py-1.5 rounded-full text-sm font-medium border transition-colors ${
+                    form.subgroup_id === sg.id
+                      ? "bg-primary text-primary-foreground border-primary"
+                      : "bg-card border-border text-muted-foreground"
+                  }`}
+                >
+                  {sg.name}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Receipt */}
+        <div>
+          <Label>Receipt Photo</Label>
+          <div className="mt-1">
+            <ReceiptUpload
+              receiptUrl={form.receipt_url}
+              onUpload={(url) => update("receipt_url", url)}
+            />
+          </div>
+        </div>
+
+        {/* Split between */}
+        <div>
+          <Label>Split Between</Label>
+          <p className="text-xs text-muted-foreground mb-2">
+            Tap to include or exclude members from this expense.
+          </p>
+          <div className="space-y-2">
+            {members.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => toggleMember(m.user_id)}
+                className={`w-full flex items-center gap-3 p-3 rounded-xl border-2 transition-colors ${
+                  splitBetween.includes(m.user_id)
+                    ? "border-primary bg-primary/5"
+                    : "border-border bg-card opacity-50"
+                }`}
+              >
+                <div className="w-9 h-9 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center text-white font-bold text-sm">
+                  {(m.user_name || "?").charAt(0).toUpperCase()}
+                </div>
+                <span className="font-medium text-foreground flex-1 text-left">
+                  {m.user_name}
+                </span>
+                {splitBetween.includes(m.user_id) && (
+                  <div className="w-5 h-5 rounded-full bg-primary flex items-center justify-center">
+                    <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                    </svg>
+                  </div>
+                )}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Submit */}
+        <Button
+          onClick={handleSubmit}
+          disabled={saving || !form.amount || !form.description.trim()}
+          className="w-full rounded-xl h-12 text-base"
+        >
+          {saving ? (
+            <Loader2 className="w-5 h-5 animate-spin" />
+          ) : (
+            "Save Expense"
+          )}
+        </Button>
+      </main>
+    </div>
+  );
+}

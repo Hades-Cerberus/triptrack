@@ -1,0 +1,59 @@
+{
+  "name": "Trip",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "title": "Trip Name"
+    },
+    "description": {
+      "type": "string",
+      "title": "Description"
+    },
+    "destination": {
+      "type": "string",
+      "title": "Destination"
+    },
+    "start_date": {
+      "type": "string",
+      "format": "date",
+      "title": "Start Date"
+    },
+    "end_date": {
+      "type": "string",
+      "format": "date",
+      "title": "End Date"
+    },
+    "currency": {
+      "type": "string",
+      "default": "USD",
+      "title": "Currency Code"
+    },
+    "currency_symbol": {
+      "type": "string",
+      "default": "$",
+      "title": "Currency Symbol"
+    },
+    "split_method": {
+      "type": "string",
+      "enum": [
+        "simple",
+        "equal",
+        "debt_settlement"
+      ],
+      "default": "equal",
+      "title": "Split Method"
+    },
+    "invite_code": {
+      "type": "string",
+      "title": "Invite Code"
+    },
+    "cover_image_url": {
+      "type": "string",
+      "title": "Cover Image URL"
+    }
+  },
+  "required": [
+    "name"
+  ]
+}
