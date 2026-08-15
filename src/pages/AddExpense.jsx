@@ -36,7 +36,9 @@ export default function AddExpense() {
           base44.entities.TripMember.filter({ trip_id: id }),
         ]);
         setSubgroups(sgs);
-        setMembers(mbs);
+        setMembers(
+          mbs.filter((m) => m.user_id && (!m.status || m.status === "claimed"))
+        );
       } catch (e) {
         console.error(e);
       }

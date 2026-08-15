@@ -17,6 +17,7 @@ export function getExpenseParticipants(expense, subgroups, allMemberIds) {
 }
 
 export function calculateSplits(expenses, members, method, subgroups = []) {
+  members = members.filter((m) => m.user_id && (!m.status || m.status === "claimed"));
   const total = expenses.reduce((sum, e) => sum + (e.amount || 0), 0);
   const allMemberIds = members.map((m) => m.user_id);
   const paidByMember = {};

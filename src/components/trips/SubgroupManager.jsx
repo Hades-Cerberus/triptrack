@@ -21,6 +21,10 @@ export default function SubgroupManager({ subgroups, tripId, members, onChanged 
   const [loading, setLoading] = useState(false);
   const [expandedId, setExpandedId] = useState(null);
 
+  const claimedMembers = members.filter(
+    (m) => m.user_id && (!m.status || m.status === "claimed")
+  );
+
   const handleAdd = async () => {
     if (!name.trim()) return;
     setLoading(true);
@@ -30,7 +34,7 @@ export default function SubgroupManager({ subgroups, tripId, members, onChanged 
         trip_id: tripId,
         color,
         icon: "Tag",
-        member_ids: members.map((m) => m.user_id),
+        member_ids: claimedMembers.map((m) => m.user_id),
       });
       setName("");
       onChanged();
@@ -63,7 +67,7 @@ export default function SubgroupManager({ subgroups, tripId, members, onChanged 
   };
 
   const getMemberName = (uid) =>
-    members.find((m) => m.user_id === uid)?.user_name || "?";
+    claimedMembers.find((m) => m.user_id === uid)?.user_name || "?";
 
   return (
     <div className="space-y-4">
@@ -137,7 +141,7 @@ export default function SubgroupManager({ subgroups, tripId, members, onChanged 
                   <p className="text-xs font-medium opacity-70 mb-1">
                     Who shares expenses in this subgroup?
                   </p>
-                  {members.map((m) => {
+                  {claimedMembers.map((m) => {
                     const active = memberIds.includes(m.user_id);
                     return (
                       <button

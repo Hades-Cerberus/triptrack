@@ -1,6 +1,14 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Compass, Loader2, CheckCircle2 } from "lucide-react";
+import {
+  ArrowLeft,
+  Compass,
+  Loader2,
+  CheckCircle2,
+  UserPlus,
+  Mail,
+  Search,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,9 +20,12 @@ export default function JoinTrip() {
   const [code, setCode] = useState(searchParams.get("code") || "");
   const [user, setUser] = useState(null);
   const [trip, setTrip] = useState(null);
+  const [pending, setPending] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [joined, setJoined] = useState(false);
+  const [step, setStep] = useState("code"); // code | claim | requested | joined
   const [error, setError] = useState("");
+  const [matchName, setMatchName] = useState("");
+  const [matchEmail, setMatchEmail] = useState("");
 
   useEffect(() => {
     (async () => {
@@ -28,7 +39,7 @@ export default function JoinTrip() {
   }, []);
 
   const lookupTrip = async (codeVal) => {
-    if (!codeVal.trim()) return;
+    if (!codeVal.trim() || !user) return;
     setLoading(true);
     setError("");
     setTrip(null);
@@ -39,8 +50,29 @@ export default function JoinTrip() {
       );
       if (!found) {
         setError("No trip found with that code.");
+        setStep("code");
       } else {
         setTrip(found);
+        const existing = await base44.entities.TripMember.filter({
+          trip_id: found.id,
+          user_id: user.id,
+        });
+        if (
+          existing.length > 0 &&
+          (!existing[0].status || existing[0].status === "claimed")
+        ) {
+          setStep("joined");
+          setTimeout(() => navigate(`/trip/${found.id}`), 1000);
+        } else {
+          const allMembers = await base44.entities.TripMember.filter({
+            trip_id: found.id,
+          });
+          const unclaimed = allMembers.filter(
+            (m) => m.status === "pending" || m.status === "invited"
+          );
+          setPending(unclaimed);
+          setStep("claim");
+        }
       }
     } catch (e) {
       setError("Something went wrong.");
@@ -48,27 +80,56 @@ export default function JoinTrip() {
     setLoading(false);
   };
 
-  const handleJoin = async () => {
-    if (!trip || !user) return;
+  const claimMember = async (m) => {
     setLoading(true);
+    setError("");
     try {
-      const existing = await base44.entities.TripMember.filter({
-        trip_id: trip.id,
+      await base44.entities.TripMember.update(m.id, {
         user_id: user.id,
+        user_name: user.full_name || user.email,
+        user_email: user.email,
+        status: "claimed",
       });
-      if (existing.length === 0) {
-        await base44.entities.TripMember.create({
-          trip_id: trip.id,
-          user_id: user.id,
-          user_name: user.full_name || user.email,
-          user_email: user.email,
-          role: "member",
-        });
-      }
-      setJoined(true);
+      setStep("joined");
       setTimeout(() => navigate(`/trip/${trip.id}`), 1200);
     } catch (e) {
-      setError("Could not join trip.");
+      setError("Could not claim your spot.");
+    }
+    setLoading(false);
+  };
+
+  const handleMatch = async () => {
+    const name = matchName.trim().toLowerCase();
+    const email = matchEmail.trim().toLowerCase();
+    const match = pending.find((m) => {
+      const mName = (m.user_name || "").toLowerCase();
+      const mEmail = (m.user_email || "").toLowerCase();
+      return (
+        (email && mEmail === email) || (name && mName === name)
+      );
+    });
+    if (match) {
+      claimMember(match);
+    } else {
+      setError("No matching pre-added member found. You can request to join instead.");
+    }
+  };
+
+  const requestToJoin = async () => {
+    if (!trip || !user) return;
+    setLoading(true);
+    setError("");
+    try {
+      await base44.entities.JoinRequest.create({
+        trip_id: trip.id,
+        name: matchName.trim() || user.full_name || user.email,
+        email: matchEmail.trim() || user.email,
+        user_id: user.id,
+        status: "requested",
+      });
+      setStep("requested");
+    } catch (e) {
+      setError("Could not submit request.");
     }
     setLoading(false);
   };
@@ -88,75 +149,230 @@ export default function JoinTrip() {
       </header>
 
       <main className="max-w-2xl mx-auto px-4 py-8">
-        <div className="text-center mb-8">
-          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-primary to-accent flex items-center justify-center mx-auto mb-4">
-            <Compass className="w-8 h-8 text-white" />
-          </div>
-          <h2 className="text-2xl font-bold text-foreground">Got an invite code?</h2>
-          <p className="text-muted-foreground mt-1">
-            Enter the code your friend shared to join their trip.
-          </p>
-        </div>
+        {step === "code" && (
+          <>
+            <div className="text-center mb-8">
+              <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-primary to-accent flex items-center justify-center mx-auto mb-4">
+                <Compass className="w-8 h-8 text-white" />
+              </div>
+              <h2 className="text-2xl font-bold text-foreground">
+                Got an invite code?
+              </h2>
+              <p className="text-muted-foreground mt-1">
+                Enter the code your friend shared to join their trip.
+              </p>
+            </div>
+            <div className="space-y-4">
+              <div>
+                <Label htmlFor="code">Invite Code</Label>
+                <Input
+                  id="code"
+                  value={code}
+                  onChange={(e) => {
+                    setCode(e.target.value.toUpperCase());
+                    setTrip(null);
+                    setError("");
+                  }}
+                  placeholder="ABC123"
+                  className="text-center text-lg font-mono tracking-widest uppercase"
+                  onKeyDown={(e) => e.key === "Enter" && lookupTrip(code)}
+                />
+              </div>
+              {error && (
+                <p className="text-sm text-destructive text-center">{error}</p>
+              )}
+              <Button
+                onClick={() => lookupTrip(code)}
+                disabled={loading || !code.trim() || !user}
+                className="w-full rounded-xl h-12"
+              >
+                {loading ? (
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                ) : (
+                  "Find Trip"
+                )}
+              </Button>
+            </div>
+          </>
+        )}
 
-        <div className="space-y-4">
-          <div>
-            <Label htmlFor="code">Invite Code</Label>
-            <Input
-              id="code"
-              value={code}
-              onChange={(e) => {
-                setCode(e.target.value.toUpperCase());
-                setTrip(null);
-                setError("");
-              }}
-              placeholder="ABC123"
-              className="text-center text-lg font-mono tracking-widest uppercase"
-              onKeyDown={(e) => e.key === "Enter" && lookupTrip(code)}
-            />
-          </div>
-
-          {error && (
-            <p className="text-sm text-destructive text-center">{error}</p>
-          )}
-
-          {trip && !joined && (
-            <div className="p-4 rounded-xl bg-card border border-border">
-              <p className="text-sm text-muted-foreground">Found trip:</p>
-              <p className="font-bold text-lg text-foreground">{trip.name}</p>
+        {step === "claim" && trip && (
+          <div className="space-y-6">
+            <div className="text-center">
+              <h2 className="text-2xl font-bold text-foreground">{trip.name}</h2>
               {trip.destination && (
-                <p className="text-sm text-muted-foreground">{trip.destination}</p>
+                <p className="text-muted-foreground">{trip.destination}</p>
               )}
             </div>
-          )}
 
-          {joined && (
-            <div className="p-6 rounded-xl bg-green-50 border border-green-200 text-center">
-              <CheckCircle2 className="w-10 h-10 text-green-600 mx-auto mb-2" />
-              <p className="font-bold text-green-700">Joined successfully!</p>
-              <p className="text-sm text-green-600">Taking you to the trip...</p>
-            </div>
-          )}
+            {pending.length > 0 ? (
+              <>
+                <div>
+                  <p className="text-sm font-medium text-foreground mb-1">
+                    Are you one of these people?
+                  </p>
+                  <p className="text-xs text-muted-foreground mb-3">
+                    Tap your name to claim your spot and create your profile.
+                  </p>
+                  <div className="space-y-2">
+                    {pending.map((m) => (
+                      <button
+                        key={m.id}
+                        onClick={() => claimMember(m)}
+                        disabled={loading}
+                        className="w-full flex items-center gap-3 p-3 rounded-xl bg-card border-2 border-border hover:border-primary transition-colors disabled:opacity-50 text-left"
+                      >
+                        <div className="w-10 h-10 rounded-full border-2 border-dashed border-primary/40 flex items-center justify-center text-primary">
+                          <UserPlus className="w-5 h-5" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="font-medium text-foreground">{m.user_name}</p>
+                          {m.user_email && (
+                            <p className="text-xs text-muted-foreground truncate">
+                              {m.user_email}
+                            </p>
+                          )}
+                        </div>
+                        {m.status === "invited" && (
+                          <span className="text-xs text-accent bg-accent/10 px-2 py-1 rounded-full">
+                            Approved
+                          </span>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                </div>
 
-          {!trip && !joined && (
-            <Button
-              onClick={() => lookupTrip(code)}
-              disabled={loading || !code.trim()}
-              className="w-full rounded-xl h-12"
-            >
-              {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : "Find Trip"}
+                <div className="relative">
+                  <div className="absolute inset-0 flex items-center">
+                    <div className="w-full border-t border-border" />
+                  </div>
+                  <div className="relative flex justify-center">
+                    <span className="bg-background px-3 text-xs text-muted-foreground">
+                      or match by name / email
+                    </span>
+                  </div>
+                </div>
+
+                <div className="space-y-3">
+                  <div>
+                    <Label htmlFor="mname">Your name</Label>
+                    <Input
+                      id="mname"
+                      value={matchName}
+                      onChange={(e) => setMatchName(e.target.value)}
+                      placeholder="Enter your name"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="memail">Your email (optional)</Label>
+                    <Input
+                      id="memail"
+                      value={matchEmail}
+                      onChange={(e) => setMatchEmail(e.target.value)}
+                      placeholder="Enter your email"
+                    />
+                  </div>
+                  {error && (
+                    <p className="text-sm text-destructive text-center">{error}</p>
+                  )}
+                  <Button
+                    onClick={handleMatch}
+                    disabled={loading || !matchName.trim()}
+                    variant="outline"
+                    className="w-full rounded-xl"
+                  >
+                    {loading ? (
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                    ) : (
+                      <Search className="w-4 h-4" />
+                    )}{" "}
+                    Match &amp; Claim
+                  </Button>
+                </div>
+
+                <div className="text-center">
+                  <button
+                    onClick={requestToJoin}
+                    disabled={loading}
+                    className="text-sm text-muted-foreground underline hover:text-foreground"
+                  >
+                    None of these — request to join
+                  </button>
+                </div>
+              </>
+            ) : (
+              <div className="space-y-4">
+                <div className="p-4 rounded-xl bg-secondary/50 border border-border text-center">
+                  <Mail className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
+                  <p className="text-sm text-muted-foreground">
+                    No one has pre-added you to this trip yet.
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    You can request to join — an admin or co-admin will approve
+                    you.
+                  </p>
+                </div>
+                <div className="space-y-3">
+                  <div>
+                    <Label htmlFor="rname">Your name</Label>
+                    <Input
+                      id="rname"
+                      value={matchName}
+                      onChange={(e) => setMatchName(e.target.value)}
+                      placeholder="Enter your name"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="remail">Your email (optional)</Label>
+                    <Input
+                      id="remail"
+                      value={matchEmail}
+                      onChange={(e) => setMatchEmail(e.target.value)}
+                      placeholder="Enter your email"
+                    />
+                  </div>
+                  {error && (
+                    <p className="text-sm text-destructive text-center">{error}</p>
+                  )}
+                  <Button
+                    onClick={requestToJoin}
+                    disabled={loading || !matchName.trim()}
+                    className="w-full rounded-xl h-12"
+                  >
+                    {loading ? (
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                    ) : (
+                      "Request to Join"
+                    )}
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {step === "requested" && (
+          <div className="p-6 rounded-xl bg-accent/5 border border-accent/20 text-center">
+            <Mail className="w-10 h-10 text-accent mx-auto mb-2" />
+            <p className="font-bold text-foreground">Request sent!</p>
+            <p className="text-sm text-muted-foreground mt-1">
+              An admin or co-admin will review your request. You'll be able to
+              join once approved.
+            </p>
+            <Button onClick={() => navigate("/")} variant="outline" className="mt-4">
+              Back Home
             </Button>
-          )}
+          </div>
+        )}
 
-          {trip && !joined && (
-            <Button
-              onClick={handleJoin}
-              disabled={loading}
-              className="w-full rounded-xl h-12"
-            >
-              {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : `Join "${trip.name}"`}
-            </Button>
-          )}
-        </div>
+        {step === "joined" && (
+          <div className="p-6 rounded-xl bg-green-50 border border-green-200 text-center">
+            <CheckCircle2 className="w-10 h-10 text-green-600 mx-auto mb-2" />
+            <p className="font-bold text-green-700">Joined successfully!</p>
+            <p className="text-sm text-green-600">Taking you to the trip...</p>
+          </div>
+        )}
       </main>
     </div>
   );

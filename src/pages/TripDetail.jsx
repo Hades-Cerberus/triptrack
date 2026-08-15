@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { base44 } from "@/api/base44Client";
 import ExpenseItem from "@/components/expenses/ExpenseItem";
 import SubgroupManager from "@/components/trips/SubgroupManager";
-import MemberList from "@/components/trips/MemberList";
+import MemberManager from "@/components/trips/MemberManager";
 import SplitSummary from "@/components/splits/SplitSummary";
 import ExportDialog from "@/components/export/ExportDialog";
 import {
@@ -71,10 +71,12 @@ export default function TripDetail() {
   }, [loadData]);
 
   const isAdmin = currentMember?.role === "admin";
+  const canManage =
+    currentMember?.role === "admin" || currentMember?.role === "co_admin";
   const sym = trip?.currency_symbol || "$";
 
   const handleMethodChange = async (method) => {
-    if (!isAdmin) return;
+    if (!canManage) return;
     try {
       const updated = await base44.entities.Trip.update(trip.id, { split_method: method });
       setTrip(updated);
@@ -164,7 +166,7 @@ export default function TripDetail() {
           <div className="flex items-center gap-4 mt-2 text-sm text-white/90">
             <span className="flex items-center gap-1">
               <Users className="w-3.5 h-3.5" />
-              {members.length} members
+              {members.filter((m) => !m.status || m.status === "claimed").length} members
             </span>
             <span className="flex items-center gap-1">
               <Tag className="w-3.5 h-3.5" />
@@ -248,7 +250,12 @@ export default function TripDetail() {
                 </Button>
               </div>
             </div>
-            <MemberList members={members} />
+            <MemberManager
+              tripId={id}
+              members={members}
+              currentMember={currentMember}
+              onChanged={loadData}
+            />
           </div>
         )}
 
@@ -258,7 +265,7 @@ export default function TripDetail() {
             expenses={expenses}
             members={members}
             subgroups={subgroups}
-            isAdmin={isAdmin}
+            isAdmin={canManage}
             onMethodChange={handleMethodChange}
           />
         )}

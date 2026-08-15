@@ -1,0 +1,37 @@
+{
+  "name": "JoinRequest",
+  "type": "object",
+  "properties": {
+    "trip_id": {
+      "type": "string",
+      "title": "Trip ID"
+    },
+    "name": {
+      "type": "string",
+      "title": "Requester Name"
+    },
+    "email": {
+      "type": "string",
+      "title": "Requester Email"
+    },
+    "user_id": {
+      "type": "string",
+      "title": "Requester User ID"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "requested",
+        "approved",
+        "rejected"
+      ],
+      "default": "requested",
+      "title": "Status"
+    }
+  },
+  "required": [
+    "trip_id",
+    "name",
+    "status"
+  ]
+}
