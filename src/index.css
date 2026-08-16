@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Work+Sans:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Lora:wght@400;500;600;700&family=Mulish:wght@400;500;600;700;800&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -6,82 +6,80 @@
 
 @layer base {
   :root {
-    --background: 195 25% 97%;
-    --foreground: 195 83% 16%;
+    --background: 355 77% 97%;
+    --foreground: 212 36% 32%;
     --card: 0 0% 100%;
-    --card-foreground: 195 83% 16%;
+    --card-foreground: 212 36% 32%;
     --popover: 0 0% 100%;
-    --popover-foreground: 195 83% 16%;
-    --primary: 164 95% 43%;
-    --primary-foreground: 195 83% 16%;
-    --secondary: 195 30% 93%;
-    --secondary-foreground: 195 83% 16%;
-    --muted: 195 20% 95%;
-    --muted-foreground: 195 20% 45%;
-    --accent: 195 83% 38%;
+    --popover-foreground: 212 36% 32%;
+    --primary: 276 16% 41%;
+    --primary-foreground: 355 77% 97%;
+    --secondary: 352 42% 93%;
+    --secondary-foreground: 212 36% 32%;
+    --muted: 352 42% 93%;
+    --muted-foreground: 212 18% 50%;
+    --accent: 347 35% 55%;
     --accent-foreground: 0 0% 100%;
-    --destructive: 346 84% 61%;
-    --destructive-foreground: 195 83% 16%;
-    --border: 195 20% 88%;
-    --input: 195 20% 88%;
-    --ring: 164 95% 43%;
-    --chart-1: 164 95% 43%;
-    --chart-2: 195 83% 38%;
-    --chart-3: 346 84% 61%;
-    --chart-4: 195 83% 16%;
-    --chart-5: 164 60% 70%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 352 30% 88%;
+    --input: 352 30% 88%;
+    --ring: 276 16% 41%;
+    --chart-1: 276 16% 41%;
+    --chart-2: 347 35% 55%;
+    --chart-3: 212 36% 32%;
+    --chart-4: 276 25% 60%;
+    --chart-5: 347 45% 70%;
     --radius: 0.75rem;
-    --font-heading: 'Outfit', ui-sans-serif, system-ui, sans-serif;
-    --font-body: 'Work Sans', ui-sans-serif, system-ui, sans-serif;
-    --font-display: 'Outfit', ui-sans-serif, system-ui, sans-serif;
+    --font-heading: 'Lora', ui-serif, Georgia, serif;
+    --font-body: 'Mulish', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Lora', ui-serif, Georgia, serif;
     --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-    --sidebar-background: 195 25% 97%;
-    --sidebar-foreground: 195 83% 16%;
-    --sidebar-primary: 164 95% 43%;
-    --sidebar-primary-foreground: 195 83% 16%;
-    --sidebar-accent: 195 30% 93%;
-    --sidebar-accent-foreground: 195 83% 16%;
-    --sidebar-border: 195 20% 88%;
-    --sidebar-ring: 164 95% 43%;
+    --sidebar-background: 355 77% 97%;
+    --sidebar-foreground: 212 36% 32%;
+    --sidebar-primary: 276 16% 41%;
+    --sidebar-primary-foreground: 355 77% 97%;
+    --sidebar-accent: 352 42% 93%;
+    --sidebar-accent-foreground: 212 36% 32%;
+    --sidebar-border: 352 30% 88%;
+    --sidebar-ring: 276 16% 41%;
   }
 
   .dark {
-    --background: 195 60% 8%;
-    --foreground: 0 0% 100%;
-    --card: 195 50% 12%;
-    --card-foreground: 0 0% 100%;
-    --popover: 195 50% 12%;
-    --popover-foreground: 0 0% 100%;
-    --primary: 164 95% 43%;
-    --primary-foreground: 195 83% 16%;
-    --secondary: 195 40% 20%;
-    --secondary-foreground: 0 0% 100%;
-    --muted: 195 30% 18%;
-    --muted-foreground: 195 15% 65%;
-    --accent: 195 83% 38%;
-    --accent-foreground: 0 0% 100%;
-    --destructive: 346 84% 61%;
-    --destructive-foreground: 195 83% 16%;
-    --border: 195 30% 22%;
-    --input: 195 30% 22%;
-    --ring: 164 95% 43%;
-    --chart-1: 164 95% 43%;
-    --chart-2: 195 83% 38%;
-    --chart-3: 346 84% 61%;
-    --chart-4: 195 83% 16%;
-    --chart-5: 164 60% 70%;
-    --sidebar-background: 195 60% 8%;
-    --sidebar-foreground: 0 0% 100%;
-    --sidebar-primary: 164 95% 43%;
-    --sidebar-primary-foreground: 195 83% 16%;
-    --sidebar-accent: 195 40% 20%;
-    --sidebar-accent-foreground: 0 0% 100%;
-    --sidebar-border: 195 30% 22%;
-    --sidebar-ring: 164 95% 43%;
+    --background: 212 36% 18%;
+    --foreground: 355 77% 97%;
+    --card: 212 30% 22%;
+    --card-foreground: 355 77% 97%;
+    --popover: 212 30% 22%;
+    --popover-foreground: 355 77% 97%;
+    --primary: 276 20% 60%;
+    --primary-foreground: 212 36% 18%;
+    --secondary: 212 25% 26%;
+    --secondary-foreground: 355 77% 97%;
+    --muted: 212 25% 26%;
+    --muted-foreground: 355 30% 75%;
+    --accent: 347 35% 60%;
+    --accent-foreground: 355 77% 97%;
+    --destructive: 0 72% 55%;
+    --destructive-foreground: 355 77% 97%;
+    --border: 212 25% 28%;
+    --input: 212 25% 28%;
+    --ring: 276 20% 60%;
+    --chart-1: 276 20% 60%;
+    --chart-2: 347 35% 60%;
+    --chart-3: 212 50% 55%;
+    --chart-4: 276 30% 70%;
+    --chart-5: 347 45% 72%;
+    --sidebar-background: 212 36% 18%;
+    --sidebar-foreground: 355 77% 97%;
+    --sidebar-primary: 276 20% 60%;
+    --sidebar-primary-foreground: 212 36% 18%;
+    --sidebar-accent: 212 25% 26%;
+    --sidebar-accent-foreground: 355 77% 97%;
+    --sidebar-border: 212 25% 28%;
+    --sidebar-ring: 276 20% 60%;
   }
 }
-
-
 
 @layer base {
   * {
