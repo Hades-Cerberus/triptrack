@@ -55,11 +55,6 @@
     "background_image_url": {
       "type": "string",
       "title": "Background Image URL"
-    },
-    "theme_color": {
-      "type": "string",
-      "default": "teal",
-      "title": "Theme Color"
     }
   },
   "required": [

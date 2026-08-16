@@ -2,8 +2,6 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { MapPin, Users, MoreVertical, Pencil, Trash2, LogOut } from "lucide-react";
 import { Image } from "@/components/ui/image";
-import { motion } from "framer-motion";
-import { getTripTheme } from "@/lib/tripThemes";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -23,7 +21,6 @@ export default function TripCard({
 }) {
   const navigate = useNavigate();
   const sym = trip.currency_symbol || "$";
-  const theme = getTripTheme(trip.theme_color);
   const role = membership?.role;
   const isAdmin = role === "admin";
   const isCoAdmin = role === "co_admin";
@@ -35,15 +32,11 @@ export default function TripCard({
   };
 
   return (
-    <motion.div
+    <div
       onClick={() => navigate(`/trip/${trip.id}`)}
-      whileTap={{ scale: 0.97 }}
       className="relative block rounded-2xl overflow-hidden bg-card border border-border shadow-sm hover:shadow-md transition-shadow cursor-pointer"
     >
-      <div
-        className="h-28 relative"
-        style={{ background: `linear-gradient(135deg, ${theme.from}, ${theme.to})` }}
-      >
+      <div className="h-28 bg-gradient-to-br from-primary to-accent relative">
         {trip.cover_image_url && (
           <Image
             src={trip.cover_image_url}
@@ -118,6 +111,6 @@ export default function TripCard({
           </DropdownMenu>
         </div>
       )}
-    </motion.div>
+    </div>
   );
 }

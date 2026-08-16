@@ -14,7 +14,6 @@ import { Label } from "@/components/ui/label";
 import { base44 } from "@/api/base44Client";
 import { Image } from "@/components/ui/image";
 import AvatarPicker from "@/components/profile/AvatarPicker";
-import LandscapeSilhouette from "@/components/LandscapeSilhouette";
 import AvatarChoice from "@/components/profile/AvatarChoice";
 
 export default function Profile() {
@@ -272,8 +271,6 @@ export default function Profile() {
         currentAvatarUrl={avatarUrl}
         onSelect={(url) => setAvatarUrl(url)}
       />
-
-      <LandscapeSilhouette />
     </div>
   );
 }
