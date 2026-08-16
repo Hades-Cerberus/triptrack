@@ -7,6 +7,8 @@ import { Image } from "@/components/ui/image";
 import TripCard from "@/components/trips/TripCard";
 import CreateTripDialog from "@/components/trips/CreateTripDialog";
 import EditTripDialog from "@/components/trips/EditTripDialog";
+import { motion } from "framer-motion";
+import LandscapeSilhouette from "@/components/LandscapeSilhouette";
 
 export default function Home() {
   const [user, setUser] = useState(null);
@@ -145,7 +147,12 @@ export default function Home() {
 
       <main className="max-w-2xl mx-auto px-4 py-6">
         {/* Hero */}
-        <div className="mb-6 rounded-2xl bg-gradient-to-br from-primary to-accent p-6 text-white">
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4 }}
+          className="mb-6 rounded-2xl bg-gradient-to-br from-primary to-accent p-6 text-white"
+        >
           <Plane className="w-8 h-8 mb-2 opacity-80" />
           <h2 className="text-2xl font-bold">
             {user ? `Hey, ${(user.display_name || user.full_name || user.email || "").split(" ")[0]}!` : "Welcome!"}
@@ -153,10 +160,15 @@ export default function Home() {
           <p className="text-white/80 text-sm mt-1">
             Track shared expenses, split costs, and keep your trip budget transparent.
           </p>
-        </div>
+        </motion.div>
 
         {/* Actions */}
-        <div className="flex gap-3 mb-6">
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.1 }}
+          className="flex gap-3 mb-6"
+        >
           <Button
             onClick={() => setShowCreate(true)}
             className="flex-1 rounded-xl"
@@ -169,7 +181,7 @@ export default function Home() {
               Join Trip
             </Button>
           </Link>
-        </div>
+        </motion.div>
 
         {/* Trips */}
         <h3 className="font-bold text-foreground mb-3">Your Trips</h3>
@@ -186,22 +198,38 @@ export default function Home() {
             </p>
           </div>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2">
+          <motion.div
+            initial="hidden"
+            animate="show"
+            variants={{
+              show: { transition: { staggerChildren: 0.08 } },
+            }}
+            className="grid gap-4 sm:grid-cols-2"
+          >
             {trips.map((trip) => (
-              <TripCard
+              <motion.div
                 key={trip.id}
-                trip={trip}
-                memberCount={getMemberCount(trip.id)}
-                expenseTotal={getExpenseTotal(trip.id)}
-                membership={memberships.find((m) => m.trip_id === trip.id)}
-                onEdit={handleEditTrip}
-                onDelete={handleDeleteTrip}
-                onLeave={handleLeaveTrip}
-              />
+                variants={{
+                  hidden: { opacity: 0, y: 16 },
+                  show: { opacity: 1, y: 0 },
+                }}
+              >
+                <TripCard
+                  trip={trip}
+                  memberCount={getMemberCount(trip.id)}
+                  expenseTotal={getExpenseTotal(trip.id)}
+                  membership={memberships.find((m) => m.trip_id === trip.id)}
+                  onEdit={handleEditTrip}
+                  onDelete={handleDeleteTrip}
+                  onLeave={handleLeaveTrip}
+                />
+              </motion.div>
             ))}
-          </div>
+          </motion.div>
         )}
       </main>
+
+      <LandscapeSilhouette />
 
       <CreateTripDialog
         open={showCreate}

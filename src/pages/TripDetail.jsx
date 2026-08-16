@@ -11,6 +11,7 @@ import {
   Settings,
   MapPin,
   Calendar,
+  Palette,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { base44 } from "@/api/base44Client";
@@ -24,6 +25,10 @@ import {
   isPartiallyPaid,
 } from "@/lib/splitCalculator";
 import SplitSummary from "@/components/splits/SplitSummary";
+import TripThemePicker from "@/components/trips/TripThemePicker";
+import LandscapeSilhouette from "@/components/LandscapeSilhouette";
+import { motion } from "framer-motion";
+import { getTripTheme } from "@/lib/tripThemes";
 import ExportDialog from "@/components/export/ExportDialog";
 import {
   Dialog,
@@ -50,6 +55,7 @@ export default function TripDetail() {
   const [tab, setTab] = useState("expenses");
   const [showExport, setShowExport] = useState(false);
   const [showShare, setShowShare] = useState(false);
+  const [showTheme, setShowTheme] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const loadData = useCallback(async () => {
@@ -80,6 +86,7 @@ export default function TripDetail() {
   const canManage =
     currentMember?.role === "admin" || currentMember?.role === "co_admin";
   const sym = trip?.currency_symbol || "$";
+  const theme = getTripTheme(trip?.theme_color);
 
   const handleMethodChange = async (method) => {
     if (!canManage) return;
@@ -159,6 +166,13 @@ export default function TripDetail() {
             )}
           </div>
           <button
+            onClick={() => setShowTheme(true)}
+            className="p-2 rounded-lg text-muted-foreground hover:bg-secondary"
+            title="Trip theme"
+          >
+            <Palette className="w-5 h-5" />
+          </button>
+          <button
             onClick={handleShare}
             className="p-2 rounded-lg text-muted-foreground hover:bg-secondary"
           >
@@ -173,7 +187,12 @@ export default function TripDetail() {
         </div>
       </header>
 
-      <main className="max-w-2xl mx-auto px-4 py-4 relative z-10">
+      <motion.main
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.35 }}
+        className="max-w-2xl mx-auto px-4 py-4 relative z-10"
+      >
         {/* Total banner */}
         <div className="mb-4 rounded-2xl overflow-hidden relative">
           <div className="absolute inset-0">
@@ -185,7 +204,10 @@ export default function TripDetail() {
                 fittingType="fill"
               />
             ) : (
-              <div className="w-full h-full bg-gradient-to-br from-primary to-accent" />
+              <div
+                className="w-full h-full"
+                style={{ background: `linear-gradient(135deg, ${theme.from}, ${theme.to})` }}
+              />
             )}
             <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-black/30" />
           </div>
@@ -335,12 +357,13 @@ export default function TripDetail() {
             onMethodChange={handleMethodChange}
           />
         )}
-      </main>
+      </motion.main>
 
       {/* Floating add button */}
       <button
         onClick={() => navigate(`/trip/${id}/add`)}
-        className="fixed bottom-6 right-6 w-14 h-14 rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30 flex items-center justify-center hover:scale-105 transition-transform"
+        className="fixed bottom-6 right-6 w-14 h-14 rounded-full text-primary-foreground shadow-lg flex items-center justify-center hover:scale-105 transition-transform"
+        style={{ background: theme.solid }}
       >
         <Plus className="w-6 h-6" />
       </button>
@@ -352,6 +375,15 @@ export default function TripDetail() {
         expenses={expenses}
         members={members}
         subgroups={subgroups}
+      />
+      <TripThemePicker
+        open={showTheme}
+        onClose={() => setShowTheme(false)}
+        trip={trip}
+        onSaved={(key) => {
+          setTrip({ ...trip, theme_color: key });
+          setShowTheme(false);
+        }}
       />
 
       {/* Share dialog */}
@@ -376,6 +408,8 @@ export default function TripDetail() {
           </div>
         </DialogContent>
       </Dialog>
+
+      <LandscapeSilhouette />
     </div>
   );
 }
