@@ -51,6 +51,7 @@ export default function TripDetail() {
   const [expenses, setExpenses] = useState([]);
   const [subgroups, setSubgroups] = useState([]);
   const [members, setMembers] = useState([]);
+  const [user, setUser] = useState(null);
   const [currentMember, setCurrentMember] = useState(null);
   const [tab, setTab] = useState("expenses");
   const [showExport, setShowExport] = useState(false);
@@ -60,6 +61,7 @@ export default function TripDetail() {
   const loadData = useCallback(async () => {
     try {
       const me = await base44.auth.me();
+      setUser(me);
       const t = await base44.entities.Trip.get(id);
       setTrip(t);
       const [mbs, exps, sgs] = await Promise.all([
@@ -307,6 +309,10 @@ export default function TripDetail() {
                         expense={e}
                         currencySymbol={sym}
                         subgroupName={getSubgroupName(e.subgroup_id)}
+                        currentUserId={user?.id}
+                        onEdit={(exp) =>
+                          navigate(`/trip/${id}/edit/${exp.id}`)
+                        }
                         onChanged={loadData}
                         onOptimisticUpdate={updateExpenseOptimistic}
                       />
@@ -326,6 +332,10 @@ export default function TripDetail() {
                             expense={e}
                             currencySymbol={sym}
                             subgroupName={getSubgroupName(e.subgroup_id)}
+                            currentUserId={user?.id}
+                            onEdit={(exp) =>
+                              navigate(`/trip/${id}/edit/${exp.id}`)
+                            }
                             onChanged={loadData}
                           />
                         ))}

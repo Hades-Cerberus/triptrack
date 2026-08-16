@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Receipt, Clock, CreditCard } from "lucide-react";
+import { Receipt, Clock, CreditCard, Pencil } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import { getAmountPaid, getAmountPending, isPartiallyPaid } from "@/lib/splitCalculator";
 import RecordPaymentDialog from "@/components/expenses/RecordPaymentDialog";
@@ -9,6 +9,8 @@ export default function ExpenseItem({
   expense,
   currencySymbol,
   subgroupName,
+  currentUserId,
+  onEdit,
   onChanged,
   onOptimisticUpdate,
 }) {
@@ -17,6 +19,7 @@ export default function ExpenseItem({
   const paid = getAmountPaid(expense);
   const pending = getAmountPending(expense);
   const partial = isPartiallyPaid(expense);
+  const canEdit = currentUserId && (expense.paid_by === currentUserId);
 
   return (
     <>
@@ -99,6 +102,15 @@ export default function ExpenseItem({
             </p>
           )}
         </div>
+        {canEdit && onEdit && (
+          <button
+            onClick={() => onEdit(expense)}
+            aria-label="Edit expense"
+            className="shrink-0 min-w-[40px] min-h-[40px] p-2 rounded-lg text-muted-foreground hover:bg-secondary flex items-center justify-center"
+          >
+            <Pencil className="w-4 h-4" />
+          </button>
+        )}
         {partial && (
           <button
             onClick={() => setShowPay(true)}

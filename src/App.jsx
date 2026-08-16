@@ -84,6 +84,7 @@ const AuthenticatedApp = () => {
                   <Route path="/" element={<Home />} />
                   <Route path="/trip/:id" element={<TripDetail />} />
                   <Route path="/trip/:id/add" element={<AddExpense />} />
+                  <Route path="/trip/:id/edit/:expenseId" element={<AddExpense />} />
                   <Route path="/join" element={<JoinTrip />} />
                   <Route path="/profile" element={<Profile />} />
                 </Route>

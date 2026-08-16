@@ -11,8 +11,9 @@ import LineArtFooter from "@/components/layout/LineArtFooter";
 import { useToast } from "@/components/ui/use-toast";
 
 export default function AddExpense() {
-  const { id } = useParams();
+  const { id, expenseId } = useParams();
   const navigate = useNavigate();
+  const isEdit = Boolean(expenseId);
   const [user, setUser] = useState(null);
   const [trip, setTrip] = useState(null);
   const [subgroups, setSubgroups] = useState([]);
@@ -29,6 +30,7 @@ export default function AddExpense() {
   });
   const [splitBetween, setSplitBetween] = useState([]);
   const [saving, setSaving] = useState(false);
+  const [autoFilled, setAutoFilled] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -46,11 +48,26 @@ export default function AddExpense() {
         setMembers(
           mbs.filter((m) => m.user_id && (!m.status || m.status === "claimed"))
         );
+        if (expenseId) {
+          const exp = await base44.entities.Expense.get(expenseId);
+          const partial = exp.payment_status === "partial" || exp.payment_status === "pending";
+          setForm({
+            amount: String(exp.amount ?? ""),
+            amountPaid: String(exp.amount_paid ?? ""),
+            dueDate: exp.due_date || "",
+            isPartial: partial,
+            description: exp.description || "",
+            date: exp.date || new Date().toISOString().slice(0, 10),
+            subgroup_id: exp.subgroup_id || "",
+            receipt_url: exp.receipt_url || "",
+          });
+          setSplitBetween(exp.split_between || []);
+        }
       } catch (e) {
         console.error(e);
       }
     })();
-  }, [id]);
+  }, [id, expenseId]);
 
   const update = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
@@ -88,7 +105,7 @@ export default function AddExpense() {
           amountPending < 0.01 ? "paid" : amountPaid > 0 ? "partial" : "pending";
         dueDate = form.dueDate || null;
       }
-      await base44.entities.Expense.create({
+      const payload = {
         trip_id: id,
         subgroup_id: form.subgroup_id,
         amount: total,
@@ -97,13 +114,20 @@ export default function AddExpense() {
         payment_status: paymentStatus,
         due_date: dueDate,
         description: form.description.trim(),
-        paid_by: user.id,
-        paid_by_name: user.display_name || user.full_name || user.email,
-        paid_by_avatar_url: user.avatar_url || null,
         date: form.date,
         receipt_url: form.receipt_url || null,
         split_between: splitBetween,
-      });
+      };
+      if (isEdit) {
+        await base44.entities.Expense.update(expenseId, payload);
+      } else {
+        await base44.entities.Expense.create({
+          ...payload,
+          paid_by: user.id,
+          paid_by_name: user.display_name || user.full_name || user.email,
+          paid_by_avatar_url: user.avatar_url || null,
+        });
+      }
       navigate(`/trip/${id}`);
     } catch (e) {
       console.error(e);
@@ -132,7 +156,9 @@ export default function AddExpense() {
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
-          <h1 className="font-bold text-lg text-foreground">Add Expense</h1>
+          <h1 className="font-bold text-lg text-foreground">
+            {isEdit ? "Edit Expense" : "Add Expense"}
+          </h1>
         </div>
       </header>
 
@@ -153,6 +179,9 @@ export default function AddExpense() {
               autoFocus
             />
           </div>
+          {autoFilled && (
+            <p className="text-xs text-primary/70 mt-1">Auto-filled from receipt</p>
+          )}
         </div>
 
         {/* Description */}
@@ -257,6 +286,17 @@ export default function AddExpense() {
             <ReceiptUpload
               receiptUrl={form.receipt_url}
               onUpload={(url) => update("receipt_url", url)}
+              onExtracted={(data) => {
+                setForm((f) => ({
+                  ...f,
+                  amount: data.amount != null ? String(data.amount) : f.amount,
+                  description: data.description || f.description,
+                  date: data.date || f.date,
+                }));
+                if (data && (data.amount || data.description || data.date)) {
+                  setAutoFilled(true);
+                }
+              }}
             />
           </div>
         </div>
@@ -303,6 +343,8 @@ export default function AddExpense() {
         >
           {saving ? (
             <Loader2 className="w-5 h-5 animate-spin" />
+          ) : isEdit ? (
+            "Update Expense"
           ) : (
             "Save Expense"
           )}
