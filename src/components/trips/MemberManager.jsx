@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { base44 } from "@/api/base44Client";
 import MemberList from "@/components/trips/MemberList";
 import MemberMenu from "@/components/trips/MemberMenu";
+import MemberAvatar from "@/components/trips/MemberAvatar";
 
 export default function MemberManager({ tripId, members, currentMember, onChanged }) {
   const [joinRequests, setJoinRequests] = useState([]);
@@ -237,9 +238,7 @@ export default function MemberManager({ tripId, members, currentMember, onChange
             key={m.id}
             className="flex items-center gap-3 p-3 rounded-xl bg-card border border-border"
           >
-            <div className="w-9 h-9 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center text-white font-bold text-sm">
-              {(m.user_name || "?").charAt(0).toUpperCase()}
-            </div>
+            <MemberAvatar name={m.user_name} avatarUrl={m.avatar_url} className="w-9 h-9" textClassName="text-sm" />
             <div className="flex-1 min-w-0">
               <p className="font-medium text-foreground text-sm">{m.user_name}</p>
               {m.user_email && (

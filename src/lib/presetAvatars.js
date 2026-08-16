@@ -1,13 +1,13 @@
-// 10 diverse preset human portrait avatars (generated, stylized but clearly human)
+// 10 preset avatars: male & female versions of pirate, pilot, wanderer, sailor, alien (ages 25-35)
 export const PRESET_AVATARS = [
-  "https://media.base44.com/images/public/6a8064a4a02b7bc6455a91a8/f12b89edb_generated_image.png",
-  "https://media.base44.com/images/public/6a8064a4a02b7bc6455a91a8/3e0edf704_generated_image.png",
-  "https://media.base44.com/images/public/6a8064a4a02b7bc6455a91a8/5ee045e83_generated_image.png",
-  "https://media.base44.com/images/public/6a8064a4a02b7bc6455a91a8/611a006e5_generated_image.png",
-  "https://media.base44.com/images/public/6a8064a4a02b7bc6455a91a8/a48f938fe_generated_image.png",
-  "https://media.base44.com/images/public/6a8064a4a02b7bc6455a91a8/f4b0b0618_generated_image.png",
-  "https://media.base44.com/images/public/6a8064a4a02b7bc6455a91a8/131512dc1_generated_image.png",
-  "https://media.base44.com/images/public/6a8064a4a02b7bc6455a91a8/4e54dac24_generated_image.png",
-  "https://media.base44.com/images/public/6a8064a4a02b7bc6455a91a8/e9b5a884a_generated_image.png",
-  "https://media.base44.com/images/public/6a8064a4a02b7bc6455a91a8/dda35a110_generated_image.png",
+  "https://media.base44.com/images/public/6a8064a4a02b7bc6455a91a8/ee1b59705_generated_image.png",
+  "https://media.base44.com/images/public/6a8064a4a02b7bc6455a91a8/0e8fa1532_generated_image.png",
+  "https://media.base44.com/images/public/6a8064a4a02b7bc6455a91a8/7410c56fa_generated_image.png",
+  "https://media.base44.com/images/public/6a8064a4a02b7bc6455a91a8/265647bca_generated_image.png",
+  "https://media.base44.com/images/public/6a8064a4a02b7bc6455a91a8/5f98e6304_generated_image.png",
+  "https://media.base44.com/images/public/6a8064a4a02b7bc6455a91a8/841ba6839_generated_image.png",
+  "https://media.base44.com/images/public/6a8064a4a02b7bc6455a91a8/880fdf9c6_generated_image.png",
+  "https://media.base44.com/images/public/6a8064a4a02b7bc6455a91a8/e41d9aaca_generated_image.png",
+  "https://media.base44.com/images/public/6a8064a4a02b7bc6455a91a8/1b5a1a5f4_generated_image.png",
+  "https://media.base44.com/images/public/6a8064a4a02b7bc6455a91a8/e995dac7a_generated_image.png",
 ];

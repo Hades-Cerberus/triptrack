@@ -51,6 +51,10 @@
       "type": "string",
       "title": "Paid By Name"
     },
+    "paid_by_avatar_url": {
+      "type": "string",
+      "title": "Paid By Avatar URL"
+    },
     "date": {
       "type": "string",
       "format": "date",

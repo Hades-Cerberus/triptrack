@@ -1,6 +1,7 @@
 import React, { useMemo } from "react";
 import { TrendingUp, TrendingDown, ArrowRight, CheckCircle2 } from "lucide-react";
 import { calculateSplits } from "@/lib/splitCalculator";
+import MemberAvatar from "@/components/trips/MemberAvatar";
 
 const METHOD_OPTIONS = [
   {
@@ -92,9 +93,7 @@ export default function SplitSummary({ trip, expenses, members, subgroups, isAdm
               key={pm.member.user_id}
               className="flex items-center gap-3 p-3 rounded-xl bg-card border border-border"
             >
-              <div className="w-9 h-9 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center text-white font-bold text-sm">
-                {(pm.member.user_name || "?").charAt(0).toUpperCase()}
-              </div>
+              <MemberAvatar name={pm.member.user_name} avatarUrl={pm.member.avatar_url} className="w-9 h-9" textClassName="text-sm" />
               <div className="flex-1 min-w-0">
                 <p className="font-medium text-foreground truncate">
                   {pm.member.user_name}
@@ -169,10 +168,12 @@ export default function SplitSummary({ trip, expenses, members, subgroups, isAdm
                 key={i}
                 className="flex items-center gap-2 p-3 rounded-xl bg-accent/10 border border-accent/20"
               >
+                <MemberAvatar name={t.from.user_name} avatarUrl={t.from.avatar_url} className="w-6 h-6" textClassName="text-[10px]" />
                 <span className="font-medium text-foreground text-sm">
                   {t.from.user_name}
                 </span>
                 <ArrowRight className="w-4 h-4 text-accent" />
+                <MemberAvatar name={t.to.user_name} avatarUrl={t.to.avatar_url} className="w-6 h-6" textClassName="text-[10px]" />
                 <span className="font-medium text-foreground text-sm">
                   {t.to.user_name}
                 </span>

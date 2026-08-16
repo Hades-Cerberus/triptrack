@@ -75,7 +75,7 @@ export default function Profile() {
       try {
         await base44.entities.TripMember.updateMany(
           { user_id: user.id },
-          { $set: { user_name: name.trim() } }
+          { $set: { user_name: name.trim(), avatar_url: avatarUrl || null } }
         );
       } catch (e) {
         console.error(e);
@@ -83,7 +83,7 @@ export default function Profile() {
       try {
         await base44.entities.Expense.updateMany(
           { paid_by: user.id },
-          { $set: { paid_by_name: name.trim() } }
+          { $set: { paid_by_name: name.trim(), paid_by_avatar_url: avatarUrl || null } }
         );
       } catch (e) {
         console.error(e);

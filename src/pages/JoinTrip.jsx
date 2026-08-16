@@ -88,6 +88,7 @@ export default function JoinTrip() {
         user_id: user.id,
         user_name: user.display_name || user.full_name || user.email,
         user_email: user.email,
+        avatar_url: user.avatar_url || null,
         status: "claimed",
       });
       setStep("joined");

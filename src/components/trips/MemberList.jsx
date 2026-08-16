@@ -1,5 +1,6 @@
 import React from "react";
 import { Crown, Shield, UserPlus } from "lucide-react";
+import MemberAvatar from "@/components/trips/MemberAvatar";
 
 export default function MemberList({ members }) {
   return (
@@ -20,9 +21,7 @@ export default function MemberList({ members }) {
                 <UserPlus className="w-4 h-4" />
               </div>
             ) : (
-              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center text-white font-bold">
-                {(m.user_name || "?").charAt(0).toUpperCase()}
-              </div>
+              <MemberAvatar name={m.user_name} avatarUrl={m.avatar_url} />
             )}
             <div className="flex-1 min-w-0">
               <p

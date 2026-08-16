@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { base44 } from "@/api/base44Client";
 import ReceiptUpload from "@/components/expenses/ReceiptUpload";
+import MemberAvatar from "@/components/trips/MemberAvatar";
 
 export default function AddExpense() {
   const { id } = useParams();
@@ -95,6 +96,7 @@ export default function AddExpense() {
         description: form.description.trim(),
         paid_by: user.id,
         paid_by_name: user.display_name || user.full_name || user.email,
+        paid_by_avatar_url: user.avatar_url || null,
         date: form.date,
         receipt_url: form.receipt_url || null,
         split_between: splitBetween,
@@ -265,9 +267,7 @@ export default function AddExpense() {
                     : "border-border bg-card opacity-50"
                 }`}
               >
-                <div className="w-9 h-9 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center text-white font-bold text-sm">
-                  {(m.user_name || "?").charAt(0).toUpperCase()}
-                </div>
+                <MemberAvatar name={m.user_name} avatarUrl={m.avatar_url} className="w-9 h-9" textClassName="text-sm" />
                 <span className="font-medium text-foreground flex-1 text-left">
                   {m.user_name}
                 </span>

@@ -18,6 +18,10 @@
       "type": "string",
       "title": "User Email"
     },
+    "avatar_url": {
+      "type": "string",
+      "title": "Avatar URL"
+    },
     "role": {
       "type": "string",
       "enum": [

@@ -3,6 +3,7 @@ import { Receipt, Clock, CreditCard } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import { getAmountPaid, getAmountPending, isPartiallyPaid } from "@/lib/splitCalculator";
 import RecordPaymentDialog from "@/components/expenses/RecordPaymentDialog";
+import MemberAvatar from "@/components/trips/MemberAvatar";
 
 export default function ExpenseItem({
   expense,
@@ -47,15 +48,23 @@ export default function ExpenseItem({
           <p className="font-medium text-foreground truncate">
             {expense.description}
           </p>
-          <p className="text-xs text-muted-foreground">
-            {expense.paid_by_name}
-            {subgroupName ? ` · ${subgroupName}` : ""}
-            {expense.due_date &&
-              ` · due ${new Date(expense.due_date).toLocaleDateString("en", {
-                month: "short",
-                day: "numeric",
-              })}`}
-          </p>
+          <div className="text-xs text-muted-foreground flex items-center gap-1.5">
+            <MemberAvatar
+              name={expense.paid_by_name}
+              avatarUrl={expense.paid_by_avatar_url}
+              className="w-5 h-5"
+              textClassName="text-[10px]"
+            />
+            <span className="truncate">
+              {expense.paid_by_name}
+              {subgroupName ? ` · ${subgroupName}` : ""}
+              {expense.due_date &&
+                ` · due ${new Date(expense.due_date).toLocaleDateString("en", {
+                  month: "short",
+                  day: "numeric",
+                })}`}
+            </span>
+          </div>
         </div>
         <div className="text-right shrink-0">
           {partial ? (
