@@ -16,6 +16,9 @@ export default function AddExpense() {
   const [members, setMembers] = useState([]);
   const [form, setForm] = useState({
     amount: "",
+    amountPaid: "",
+    dueDate: "",
+    isPartial: false,
     description: "",
     date: new Date().toISOString().slice(0, 10),
     subgroup_id: "",
@@ -69,13 +72,29 @@ export default function AddExpense() {
     if (!form.amount || !form.description.trim() || !form.subgroup_id) return;
     setSaving(true);
     try {
+      const total = parseFloat(form.amount);
+      let amountPaid = total;
+      let paymentStatus = "paid";
+      let amountPending = 0;
+      let dueDate = null;
+      if (form.isPartial) {
+        amountPaid = parseFloat(form.amountPaid) || 0;
+        amountPending = Math.max(0, total - amountPaid);
+        paymentStatus =
+          amountPending < 0.01 ? "paid" : amountPaid > 0 ? "partial" : "pending";
+        dueDate = form.dueDate || null;
+      }
       await base44.entities.Expense.create({
         trip_id: id,
         subgroup_id: form.subgroup_id,
-        amount: parseFloat(form.amount),
+        amount: total,
+        amount_paid: amountPaid,
+        amount_pending: amountPending,
+        payment_status: paymentStatus,
+        due_date: dueDate,
         description: form.description.trim(),
         paid_by: user.id,
-        paid_by_name: user.full_name || user.email,
+        paid_by_name: user.display_name || user.full_name || user.email,
         date: form.date,
         receipt_url: form.receipt_url || null,
         split_between: splitBetween,
@@ -142,6 +161,51 @@ export default function AddExpense() {
             value={form.date}
             onChange={(e) => update("date", e.target.value)}
           />
+        </div>
+
+        {/* Partial / future payment */}
+        <div className="p-3 rounded-xl bg-secondary/50 border border-border">
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={form.isPartial}
+              onChange={(e) => update("isPartial", e.target.checked)}
+              className="w-4 h-4 rounded accent-primary"
+            />
+            <span className="text-sm font-medium text-foreground">
+              Partial / future payment
+            </span>
+          </label>
+          {form.isPartial && (
+            <>
+              <p className="text-xs text-muted-foreground mt-1 mb-3">
+                Track an expense that isn't fully paid yet (e.g. rent with a
+                deposit and a balance due later).
+              </p>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <Label htmlFor="amount-paid">Amount paid so far</Label>
+                  <Input
+                    id="amount-paid"
+                    type="number"
+                    step="0.01"
+                    value={form.amountPaid}
+                    onChange={(e) => update("amountPaid", e.target.value)}
+                    placeholder="0.00"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="due-date">Due date (optional)</Label>
+                  <Input
+                    id="due-date"
+                    type="date"
+                    value={form.dueDate}
+                    onChange={(e) => update("dueDate", e.target.value)}
+                  />
+                </div>
+              </div>
+            </>
+          )}
         </div>
 
         {/* Subgroup (required) */}

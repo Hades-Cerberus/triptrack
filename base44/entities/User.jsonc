@@ -7,6 +7,18 @@
         "admin",
         "user"
       ]
+    },
+    "display_name": {
+      "type": "string",
+      "title": "Display Name"
+    },
+    "avatar_url": {
+      "type": "string",
+      "title": "Avatar URL"
+    },
+    "background_url": {
+      "type": "string",
+      "title": "Profile Background URL"
     }
   },
   "required": [

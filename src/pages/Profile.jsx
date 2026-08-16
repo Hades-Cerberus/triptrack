@@ -1,0 +1,231 @@
+import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  ArrowLeft,
+  Pencil,
+  Loader2,
+  Camera,
+  LogOut,
+  Check,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { base44 } from "@/api/base44Client";
+import { Image } from "@/components/ui/image";
+
+export default function Profile() {
+  const navigate = useNavigate();
+  const [user, setUser] = useState(null);
+  const [editing, setEditing] = useState(false);
+  const [name, setName] = useState("");
+  const [avatarUrl, setAvatarUrl] = useState("");
+  const [bgUrl, setBgUrl] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(null);
+
+  const load = async () => {
+    try {
+      const me = await base44.auth.me();
+      setUser(me);
+      setName(me.display_name || me.full_name || "");
+      setAvatarUrl(me.avatar_url || "");
+      setBgUrl(me.background_url || "");
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  const handleUpload = async (e, kind) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(kind);
+    try {
+      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      if (kind === "avatar") setAvatarUrl(file_url);
+      else setBgUrl(file_url);
+    } catch (err) {
+      console.error(err);
+    }
+    setUploading(null);
+  };
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      await base44.auth.updateMe({
+        display_name: name.trim() || null,
+        avatar_url: avatarUrl || null,
+        background_url: bgUrl || null,
+      });
+      try {
+        await base44.entities.TripMember.updateMany(
+          { user_id: user.id },
+          { $set: { user_name: name.trim() } }
+        );
+      } catch (e) {
+        console.error(e);
+      }
+      try {
+        await base44.entities.Expense.updateMany(
+          { paid_by: user.id },
+          { $set: { paid_by_name: name.trim() } }
+        );
+      } catch (e) {
+        console.error(e);
+      }
+      setEditing(false);
+      load();
+    } catch (e) {
+      console.error(e);
+    }
+    setSaving(false);
+  };
+
+  const handleLogout = async () => {
+    await base44.auth.logout();
+    window.location.href = "/";
+  };
+
+  if (!user) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="w-8 h-8 border-4 border-secondary border-t-primary rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  const displayName = user.display_name || user.full_name || "—";
+
+  return (
+    <div className="min-h-screen bg-background pb-20">
+      <header className="sticky top-0 z-10 bg-background/80 backdrop-blur-md border-b border-border">
+        <div className="max-w-2xl mx-auto px-4 py-3 flex items-center gap-3">
+          <button
+            onClick={() => navigate("/")}
+            className="p-2 -ml-2 rounded-lg hover:bg-secondary"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </button>
+          <h1 className="font-bold text-lg text-foreground">Profile</h1>
+          <div className="ml-auto flex items-center gap-2">
+            {editing ? (
+              <Button size="sm" onClick={handleSave} disabled={saving}>
+                {saving ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Check className="w-4 h-4" />
+                )}{" "}
+                Save
+              </Button>
+            ) : (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setEditing(true)}
+              >
+                <Pencil className="w-4 h-4" /> Edit
+              </Button>
+            )}
+            <button
+              onClick={handleLogout}
+              className="p-2 rounded-lg text-muted-foreground hover:bg-secondary"
+            >
+              <LogOut className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="max-w-2xl mx-auto px-4 py-6">
+        {/* Banner */}
+        <div className="relative rounded-2xl overflow-hidden border border-border">
+          <div className="aspect-[16/5] bg-gradient-to-br from-primary to-accent">
+            {bgUrl && (
+              <Image
+                src={bgUrl}
+                alt="Background"
+                className="w-full h-full object-cover"
+                fittingType="fill"
+              />
+            )}
+          </div>
+          {editing && (
+            <label className="absolute bottom-3 right-3 flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-black/60 text-white text-sm cursor-pointer hover:bg-black/70">
+              {uploading === "bg" ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Camera className="w-4 h-4" />
+              )}
+              {uploading === "bg" ? "Uploading..." : "Change cover"}
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => handleUpload(e, "bg")}
+              />
+            </label>
+          )}
+          {/* Avatar */}
+          <div className="absolute -bottom-12 left-5">
+            <div className="w-24 h-24 rounded-full border-4 border-background bg-secondary overflow-hidden">
+              {avatarUrl ? (
+                <Image
+                  src={avatarUrl}
+                  alt="Avatar"
+                  className="w-full h-full object-cover"
+                  fittingType="fill"
+                />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center text-3xl font-bold text-primary">
+                  {(user.display_name || user.full_name || user.email || "?")
+                    .charAt(0)
+                    .toUpperCase()}
+                </div>
+              )}
+            </div>
+            {editing && (
+              <label className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center cursor-pointer shadow">
+                {uploading === "avatar" ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Camera className="w-4 h-4" />
+                )}
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => handleUpload(e, "avatar")}
+                />
+              </label>
+            )}
+          </div>
+        </div>
+
+        {/* Info */}
+        <div className="mt-16 space-y-4">
+          <div>
+            <Label>Display Name</Label>
+            {editing ? (
+              <Input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Your name"
+              />
+            ) : (
+              <p className="text-xl font-bold text-foreground">{displayName}</p>
+            )}
+          </div>
+          <div>
+            <Label>Email</Label>
+            <p className="text-muted-foreground">{user.email}</p>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}

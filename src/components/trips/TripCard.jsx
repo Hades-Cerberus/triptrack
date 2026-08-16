@@ -1,14 +1,40 @@
-import React from "react";
-import { Link } from "react-router-dom";
-import { MapPin, Calendar, Users } from "lucide-react";
+import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { MapPin, Users, MoreVertical, Pencil, Trash2, LogOut } from "lucide-react";
 import { Image } from "@/components/ui/image";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+} from "@/components/ui/dropdown-menu";
 
-export default function TripCard({ trip, memberCount, expenseTotal }) {
+export default function TripCard({
+  trip,
+  memberCount,
+  expenseTotal,
+  membership,
+  onEdit,
+  onDelete,
+  onLeave,
+}) {
+  const navigate = useNavigate();
   const sym = trip.currency_symbol || "$";
+  const role = membership?.role;
+  const isAdmin = role === "admin";
+  const isCoAdmin = role === "co_admin";
+
+  const handleSelect = (action) => {
+    if (action === "edit") onEdit?.(trip);
+    else if (action === "delete") onDelete?.(trip);
+    else if (action === "leave") onLeave?.(trip);
+  };
+
   return (
-    <Link
-      to={`/trip/${trip.id}`}
-      className="block rounded-2xl overflow-hidden bg-card border border-border shadow-sm hover:shadow-md transition-shadow"
+    <div
+      onClick={() => navigate(`/trip/${trip.id}`)}
+      className="relative block rounded-2xl overflow-hidden bg-card border border-border shadow-sm hover:shadow-md transition-shadow cursor-pointer"
     >
       <div className="h-28 bg-gradient-to-br from-primary to-accent relative">
         {trip.cover_image_url && (
@@ -22,7 +48,9 @@ export default function TripCard({ trip, memberCount, expenseTotal }) {
         <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent" />
       </div>
       <div className="p-4">
-        <h3 className="font-bold text-lg text-foreground truncate">{trip.name}</h3>
+        <h3 className="font-bold text-lg text-foreground truncate pr-8">
+          {trip.name}
+        </h3>
         {trip.destination && (
           <div className="flex items-center gap-1 text-muted-foreground text-sm mt-1">
             <MapPin className="w-3.5 h-3.5" />
@@ -40,6 +68,49 @@ export default function TripCard({ trip, memberCount, expenseTotal }) {
           </span>
         </div>
       </div>
-    </Link>
+
+      {(isAdmin || isCoAdmin || membership) && (
+        <div className="absolute top-2 right-2 z-10" onClick={(e) => e.stopPropagation()}>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button className="p-1.5 rounded-lg bg-black/30 text-white hover:bg-black/50 backdrop-blur-sm">
+                <MoreVertical className="w-4 h-4" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              {isAdmin && (
+                <DropdownMenuItem onClick={() => handleSelect("edit")}>
+                  <Pencil className="w-4 h-4" /> Edit
+                </DropdownMenuItem>
+              )}
+              {isCoAdmin && !isAdmin && (
+                <DropdownMenuItem onClick={() => handleSelect("edit")}>
+                  <Pencil className="w-4 h-4" /> Edit
+                </DropdownMenuItem>
+              )}
+              {isAdmin && (
+                <DropdownMenuItem
+                  onClick={() => handleSelect("delete")}
+                  className="text-destructive"
+                >
+                  <Trash2 className="w-4 h-4" /> Delete
+                </DropdownMenuItem>
+              )}
+              {membership && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onClick={() => handleSelect("leave")}
+                    className="text-destructive"
+                  >
+                    <LogOut className="w-4 h-4" /> Leave
+                  </DropdownMenuItem>
+                </>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      )}
+    </div>
   );
 }

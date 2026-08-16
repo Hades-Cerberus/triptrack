@@ -2,6 +2,22 @@
 // Methods: 'simple', 'equal', 'debt_settlement'
 // Each expense is divided among its own participant set:
 //   expense.split_between (if non-empty) -> subgroup.member_ids -> all trip members
+// Paid amounts feed current balances; pending amounts are tracked separately as upcoming.
+
+export function getAmountPaid(e) {
+  const status = e.payment_status || "paid";
+  if (status === "pending") return 0;
+  if (status === "partial") return e.amount_paid || 0;
+  return e.amount || 0;
+}
+
+export function getAmountPending(e) {
+  return Math.max(0, (e.amount || 0) - getAmountPaid(e));
+}
+
+export function isPartiallyPaid(e) {
+  return getAmountPending(e) > 0.01;
+}
 
 export function getExpenseParticipants(expense, subgroups, allMemberIds) {
   if (expense.split_between && expense.split_between.length > 0) {
@@ -17,33 +33,37 @@ export function getExpenseParticipants(expense, subgroups, allMemberIds) {
 }
 
 export function calculateSplits(expenses, members, method, subgroups = []) {
-  members = members.filter((m) => m.user_id && (!m.status || m.status === "claimed"));
-  const total = expenses.reduce((sum, e) => sum + (e.amount || 0), 0);
+  members = members.filter(
+    (m) => m.user_id && (!m.status || m.status === "claimed")
+  );
+  const paidTotal = expenses.reduce((sum, e) => sum + getAmountPaid(e), 0);
+  const pendingTotal = expenses.reduce((sum, e) => sum + getAmountPending(e), 0);
   const allMemberIds = members.map((m) => m.user_id);
+
   const paidByMember = {};
+  const owesByMember = {};
+  const pendingByMember = {};
   members.forEach((m) => {
     paidByMember[m.user_id] = 0;
-  });
-  expenses.forEach((e) => {
-    if (paidByMember[e.paid_by] !== undefined) {
-      paidByMember[e.paid_by] += e.amount || 0;
-    }
-  });
-
-  // Track how much each member owes across all expenses (subgroup-aware)
-  const owesByMember = {};
-  members.forEach((m) => {
     owesByMember[m.user_id] = 0;
+    pendingByMember[m.user_id] = 0;
   });
 
   expenses.forEach((e) => {
     const participants = getExpenseParticipants(e, subgroups, allMemberIds);
     const count = participants.length || 1;
-    const perPerson = (e.amount || 0) / count;
+    const paid = getAmountPaid(e);
+    const pending = getAmountPending(e);
+    if (paidByMember[e.paid_by] !== undefined) {
+      paidByMember[e.paid_by] += paid;
+    }
+    const perPaid = paid / count;
     participants.forEach((uid) => {
-      if (owesByMember[uid] !== undefined) {
-        owesByMember[uid] += perPerson;
-      }
+      if (owesByMember[uid] !== undefined) owesByMember[uid] += perPaid;
+    });
+    const perPending = pending / count;
+    participants.forEach((uid) => {
+      if (pendingByMember[uid] !== undefined) pendingByMember[uid] += perPending;
     });
   });
 
@@ -52,47 +72,51 @@ export function calculateSplits(expenses, members, method, subgroups = []) {
     paid: round2(paidByMember[m.user_id] || 0),
     owes: 0,
     balance: 0,
+    pending: round2(pendingByMember[m.user_id] || 0),
   }));
 
   if (method === "simple") {
-    // Each person is responsible for what they personally spent. No redistribution.
     perMember.forEach((pm) => {
       pm.owes = pm.paid;
       pm.balance = 0;
     });
     return {
-      total: round2(total),
+      total: round2(paidTotal),
+      pendingTotal: round2(pendingTotal),
       share: null,
       perMember,
+      pendingByMember,
       transactions: [],
       methodLabel: "Simple — Each pays their own",
     };
   }
 
-  // equal & debt_settlement use subgroup-aware shares (owesByMember)
   perMember.forEach((pm) => {
     pm.owes = round2(owesByMember[pm.member.user_id] || 0);
-    pm.balance = round2(pm.paid - pm.owes); // positive = is owed money, negative = owes
+    pm.balance = round2(pm.paid - pm.owes);
   });
 
-  const avgShare = members.length > 0 ? total / members.length : 0;
+  const avgShare = members.length > 0 ? paidTotal / members.length : 0;
 
   if (method === "equal") {
     return {
-      total: round2(total),
+      total: round2(paidTotal),
+      pendingTotal: round2(pendingTotal),
       share: round2(avgShare),
       perMember,
+      pendingByMember,
       transactions: [],
       methodLabel: "Equal — Split among participants",
     };
   }
 
-  // debt_settlement: minimize number of transactions
   const transactions = settleDebts(perMember);
   return {
-    total: round2(total),
+    total: round2(paidTotal),
+    pendingTotal: round2(pendingTotal),
     share: round2(avgShare),
     perMember,
+    pendingByMember,
     transactions,
     methodLabel: "Debt Settlement — Minimized transactions",
   };
@@ -104,7 +128,7 @@ function settleDebts(perMember) {
     .sort((a, b) => a.balance - b.balance);
   const creditors = perMember
     .filter((b) => b.balance > 0.01)
-    .sort((a, b) => b.balance - a.balance);
+    .sort((a, b) => a.balance - b.balance);
 
   const transactions = [];
   let i = 0;

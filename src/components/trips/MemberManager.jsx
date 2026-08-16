@@ -7,13 +7,13 @@ import {
   Check,
   X,
   Loader2,
-  UserCog,
   Mail,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { base44 } from "@/api/base44Client";
 import MemberList from "@/components/trips/MemberList";
+import MemberMenu from "@/components/trips/MemberMenu";
 
 export default function MemberManager({ tripId, members, currentMember, onChanged }) {
   const [joinRequests, setJoinRequests] = useState([]);
@@ -63,18 +63,6 @@ export default function MemberManager({ tripId, members, currentMember, onChange
     setBusyId(m.id);
     try {
       await base44.entities.TripMember.delete(m.id);
-      onChanged();
-    } catch (e) {
-      console.error(e);
-    }
-    setBusyId(null);
-  };
-
-  const handlePromote = async (m) => {
-    setBusyId(m.id);
-    try {
-      const newRole = m.role === "co_admin" ? "member" : "co_admin";
-      await base44.entities.TripMember.update(m.id, { role: newRole });
       onChanged();
     } catch (e) {
       console.error(e);
@@ -268,30 +256,13 @@ export default function MemberManager({ tripId, members, currentMember, onChange
                 <Shield className="w-3 h-3" /> Co-admin
               </span>
             )}
-            {canPromote && m.role !== "admin" && m.user_id !== currentMember?.user_id && (
-              <button
-                onClick={() => handlePromote(m)}
-                disabled={busyId === m.id}
-                title={m.role === "co_admin" ? "Demote to member" : "Promote to co-admin"}
-                className="p-2 rounded-lg text-muted-foreground hover:bg-secondary disabled:opacity-50"
-              >
-                {busyId === m.id ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <UserCog className="w-4 h-4" />
-                )}
-              </button>
-            )}
-            {m.role !== "admin" && m.user_id !== currentMember?.user_id && (
-              <button
-                onClick={() => handleRemove(m)}
-                disabled={busyId === m.id}
-                className="p-2 rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
-                title="Remove"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
-            )}
+            <MemberMenu
+              member={m}
+              currentMember={currentMember}
+              members={members}
+              tripId={tripId}
+              onChanged={onChanged}
+            />
           </div>
         ))}
       </div>

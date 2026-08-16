@@ -1,0 +1,118 @@
+import React, { useState } from "react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Loader2 } from "lucide-react";
+import { base44 } from "@/api/base44Client";
+import { getAmountPaid, getAmountPending } from "@/lib/splitCalculator";
+
+export default function RecordPaymentDialog({
+  open,
+  onClose,
+  expense,
+  currencySymbol,
+  onChanged,
+}) {
+  const [pay, setPay] = useState("");
+  const [saving, setSaving] = useState(false);
+  const sym = currencySymbol || "$";
+
+  const total = expense?.amount || 0;
+  const paid = expense ? getAmountPaid(expense) : 0;
+  const pending = expense ? getAmountPending(expense) : 0;
+
+  const handleSubmit = async () => {
+    const payAmount = parseFloat(pay) || 0;
+    if (payAmount <= 0) return;
+    const newPaid = Math.min(paid + payAmount, total);
+    const newPending = Math.max(0, total - newPaid);
+    const newStatus =
+      newPending < 0.01 ? "paid" : newPaid > 0 ? "partial" : "pending";
+    setSaving(true);
+    try {
+      await base44.entities.Expense.update(expense.id, {
+        amount_paid: newPaid,
+        amount_pending: newPending,
+        payment_status: newStatus,
+      });
+      setPay("");
+      onChanged();
+      onClose();
+    } catch (e) {
+      console.error(e);
+    }
+    setSaving(false);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onClose}>
+      <DialogContent className="max-w-sm">
+        <DialogHeader>
+          <DialogTitle>Record Payment</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-3">
+          <div className="p-3 rounded-lg bg-secondary/50 text-sm space-y-1">
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Total</span>
+              <span className="font-medium">
+                {sym}
+                {total.toFixed(2)}
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Paid</span>
+              <span className="font-medium text-primary">
+                {sym}
+                {paid.toFixed(2)}
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Pending</span>
+              <span className="font-medium text-amber-600">
+                {sym}
+                {pending.toFixed(2)}
+              </span>
+            </div>
+          </div>
+          <div>
+            <Label htmlFor="pay-amount">Amount being paid now</Label>
+            <Input
+              id="pay-amount"
+              type="number"
+              step="0.01"
+              value={pay}
+              onChange={(e) => setPay(e.target.value)}
+              placeholder="0.00"
+              autoFocus
+            />
+          </div>
+          <button
+            onClick={() => setPay(pending.toFixed(2))}
+            className="text-xs text-primary underline"
+          >
+            Pay full pending amount
+          </button>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button onClick={handleSubmit} disabled={saving || !pay}>
+            {saving ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              "Record Payment"
+            )}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

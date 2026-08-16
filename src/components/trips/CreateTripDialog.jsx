@@ -57,7 +57,7 @@ export default function CreateTripDialog({ open, onClose, onCreated, user }) {
       await base44.entities.TripMember.create({
         trip_id: trip.id,
         user_id: user.id,
-        user_name: user.full_name || user.email,
+        user_name: user.display_name || user.full_name || user.email,
         user_email: user.email,
         role: "admin",
       });

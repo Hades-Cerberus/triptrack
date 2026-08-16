@@ -125,6 +125,40 @@ export default function SplitSummary({ trip, expenses, members, subgroups, isAdm
         </div>
       </div>
 
+      {/* Upcoming / pending */}
+      {result.pendingTotal > 0.01 && (
+        <div>
+          <h3 className="font-bold text-foreground mb-2">Upcoming / Pending</h3>
+          <div className="p-4 rounded-xl bg-amber-50 border border-amber-200">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-sm text-amber-700 font-medium">
+                Total still to pay
+              </span>
+              <span className="font-bold text-amber-700">
+                {sym}
+                {result.pendingTotal.toFixed(2)}
+              </span>
+            </div>
+            <div className="space-y-1">
+              {result.perMember
+                .filter((pm) => pm.pending > 0.01)
+                .map((pm) => (
+                  <div
+                    key={pm.member.user_id}
+                    className="flex items-center justify-between text-sm"
+                  >
+                    <span className="text-amber-800">{pm.member.user_name}</span>
+                    <span className="text-amber-700 font-medium">
+                      {sym}
+                      {pm.pending.toFixed(2)}
+                    </span>
+                  </div>
+                ))}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Settlement transactions */}
       {result.transactions && result.transactions.length > 0 && (
         <div>

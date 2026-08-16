@@ -12,7 +12,32 @@
     },
     "amount": {
       "type": "number",
-      "title": "Amount"
+      "title": "Total Amount"
+    },
+    "amount_paid": {
+      "type": "number",
+      "title": "Amount Paid So Far",
+      "default": 0
+    },
+    "amount_pending": {
+      "type": "number",
+      "title": "Amount Still Pending",
+      "default": 0
+    },
+    "due_date": {
+      "type": "string",
+      "format": "date",
+      "title": "Due Date"
+    },
+    "payment_status": {
+      "type": "string",
+      "enum": [
+        "paid",
+        "partial",
+        "pending"
+      ],
+      "default": "paid",
+      "title": "Payment Status"
     },
     "description": {
       "type": "string",

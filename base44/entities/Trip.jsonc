@@ -51,6 +51,10 @@
     "cover_image_url": {
       "type": "string",
       "title": "Cover Image URL"
+    },
+    "background_image_url": {
+      "type": "string",
+      "title": "Background Image URL"
     }
   },
   "required": [

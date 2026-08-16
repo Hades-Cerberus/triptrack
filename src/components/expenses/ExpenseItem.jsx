@@ -1,40 +1,112 @@
-import React from "react";
-import { Receipt } from "lucide-react";
+import React, { useState } from "react";
+import { Receipt, Clock, CreditCard } from "lucide-react";
 import { Image } from "@/components/ui/image";
+import { getAmountPaid, getAmountPending, isPartiallyPaid } from "@/lib/splitCalculator";
+import RecordPaymentDialog from "@/components/expenses/RecordPaymentDialog";
 
-export default function ExpenseItem({ expense, currencySymbol, subgroupName }) {
+export default function ExpenseItem({
+  expense,
+  currencySymbol,
+  subgroupName,
+  onChanged,
+}) {
+  const [showPay, setShowPay] = useState(false);
+  const sym = currencySymbol || "$";
+  const paid = getAmountPaid(expense);
+  const pending = getAmountPending(expense);
+  const partial = isPartiallyPaid(expense);
+
   return (
-    <div className="flex items-center gap-3 p-3 rounded-xl bg-card border border-border">
-      {expense.receipt_url ? (
-        <Image
-          src={expense.receipt_url}
-          alt="Receipt"
-          className="w-12 h-12 rounded-lg object-cover shrink-0"
-          fittingType="fill"
-        />
-      ) : (
-        <div className="w-12 h-12 rounded-lg bg-secondary flex items-center justify-center shrink-0">
-          <Receipt className="w-5 h-5 text-muted-foreground" />
-        </div>
-      )}
-      <div className="flex-1 min-w-0">
-        <p className="font-medium text-foreground truncate">{expense.description}</p>
-        <p className="text-xs text-muted-foreground">
-          {expense.paid_by_name}
-          {subgroupName ? ` · ${subgroupName}` : ""}
-        </p>
-      </div>
-      <div className="text-right shrink-0">
-        <p className="font-bold text-primary">
-          {currencySymbol}
-          {(expense.amount || 0).toFixed(2)}
-        </p>
-        {expense.date && (
-          <p className="text-xs text-muted-foreground">
-            {new Date(expense.date).toLocaleDateString("en", { month: "short", day: "numeric" })}
+    <>
+      <div
+        className={`flex items-center gap-3 p-3 rounded-xl bg-card border ${
+          partial ? "border-amber-300 bg-amber-50/40" : "border-border"
+        }`}
+      >
+        {expense.receipt_url ? (
+          <Image
+            src={expense.receipt_url}
+            alt="Receipt"
+            className="w-12 h-12 rounded-lg object-cover shrink-0"
+            fittingType="fill"
+          />
+        ) : (
+          <div
+            className={`w-12 h-12 rounded-lg flex items-center justify-center shrink-0 ${
+              partial ? "bg-amber-100" : "bg-secondary"
+            }`}
+          >
+            {partial ? (
+              <Clock className="w-5 h-5 text-amber-600" />
+            ) : (
+              <Receipt className="w-5 h-5 text-muted-foreground" />
+            )}
+          </div>
+        )}
+        <div className="flex-1 min-w-0">
+          <p className="font-medium text-foreground truncate">
+            {expense.description}
           </p>
+          <p className="text-xs text-muted-foreground">
+            {expense.paid_by_name}
+            {subgroupName ? ` · ${subgroupName}` : ""}
+            {expense.due_date &&
+              ` · due ${new Date(expense.due_date).toLocaleDateString("en", {
+                month: "short",
+                day: "numeric",
+              })}`}
+          </p>
+        </div>
+        <div className="text-right shrink-0">
+          {partial ? (
+            <>
+              <p className="font-bold text-primary">
+                {sym}
+                {paid.toFixed(2)}
+                <span className="text-xs text-amber-600 font-medium">
+                  {" "}
+                  / {sym}
+                  {(expense.amount || 0).toFixed(2)}
+                </span>
+              </p>
+              <p className="text-xs text-amber-600 font-medium">
+                {sym}
+                {pending.toFixed(2)} pending
+              </p>
+            </>
+          ) : (
+            <p className="font-bold text-primary">
+              {sym}
+              {(expense.amount || 0).toFixed(2)}
+            </p>
+          )}
+          {expense.date && (
+            <p className="text-xs text-muted-foreground">
+              {new Date(expense.date).toLocaleDateString("en", {
+                month: "short",
+                day: "numeric",
+              })}
+            </p>
+          )}
+        </div>
+        {partial && (
+          <button
+            onClick={() => setShowPay(true)}
+            className="shrink-0 p-2 rounded-lg bg-primary/10 text-primary hover:bg-primary/20"
+            title="Record payment"
+          >
+            <CreditCard className="w-4 h-4" />
+          </button>
         )}
       </div>
-    </div>
+
+      <RecordPaymentDialog
+        open={showPay}
+        onClose={() => setShowPay(false)}
+        expense={expense}
+        currencySymbol={sym}
+        onChanged={onChanged}
+      />
+    </>
   );
 }

@@ -17,6 +17,12 @@ import { base44 } from "@/api/base44Client";
 import ExpenseItem from "@/components/expenses/ExpenseItem";
 import SubgroupManager from "@/components/trips/SubgroupManager";
 import MemberManager from "@/components/trips/MemberManager";
+import { Image } from "@/components/ui/image";
+import {
+  getAmountPaid,
+  getAmountPending,
+  isPartiallyPaid,
+} from "@/lib/splitCalculator";
 import SplitSummary from "@/components/splits/SplitSummary";
 import ExportDialog from "@/components/export/ExportDialog";
 import {
@@ -121,7 +127,19 @@ export default function TripDetail() {
   }
 
   return (
-    <div className="min-h-screen bg-background pb-20">
+    <div className="min-h-screen bg-background pb-20 relative">
+      {/* Embedded trip background */}
+      {trip.background_image_url && (
+        <div className="fixed inset-0 z-0 pointer-events-none">
+          <Image
+            src={trip.background_image_url}
+            alt=""
+            className="w-full h-full object-cover"
+            fittingType="fill"
+          />
+          <div className="absolute inset-0 bg-background/85" />
+        </div>
+      )}
       {/* Header */}
       <header className="sticky top-0 z-10 bg-background/80 backdrop-blur-md border-b border-border">
         <div className="max-w-2xl mx-auto px-4 py-3 flex items-center gap-3">
@@ -155,29 +173,50 @@ export default function TripDetail() {
         </div>
       </header>
 
-      <main className="max-w-2xl mx-auto px-4 py-4">
+      <main className="max-w-2xl mx-auto px-4 py-4 relative z-10">
         {/* Total banner */}
-        <div className="mb-4 rounded-2xl bg-gradient-to-br from-primary to-accent p-5 text-white">
-          <p className="text-white/80 text-xs uppercase tracking-wide">Total Expenses</p>
-          <p className="text-3xl font-bold">
-            {sym}
-            {expenses.reduce((s, e) => s + (e.amount || 0), 0).toFixed(2)}
-          </p>
-          <div className="flex items-center gap-4 mt-2 text-sm text-white/90">
-            <span className="flex items-center gap-1">
-              <Users className="w-3.5 h-3.5" />
-              {members.filter((m) => !m.status || m.status === "claimed").length} members
-            </span>
-            <span className="flex items-center gap-1">
-              <Tag className="w-3.5 h-3.5" />
-              {expenses.length} expenses
-            </span>
-            {trip.start_date && (
-              <span className="flex items-center gap-1">
-                <Calendar className="w-3.5 h-3.5" />
-                {new Date(trip.start_date).toLocaleDateString("en", { month: "short", day: "numeric" })}
-              </span>
+        <div className="mb-4 rounded-2xl overflow-hidden relative">
+          <div className="absolute inset-0">
+            {trip.background_image_url ? (
+              <Image
+                src={trip.background_image_url}
+                alt=""
+                className="w-full h-full object-cover"
+                fittingType="fill"
+              />
+            ) : (
+              <div className="w-full h-full bg-gradient-to-br from-primary to-accent" />
             )}
+            <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-black/30" />
+          </div>
+          <div className="relative p-5 text-white">
+            <p className="text-white/80 text-xs uppercase tracking-wide">Paid So Far</p>
+            <p className="text-3xl font-bold">
+              {sym}
+              {expenses.reduce((s, e) => s + getAmountPaid(e), 0).toFixed(2)}
+            </p>
+            {expenses.reduce((s, e) => s + getAmountPending(e), 0) > 0.01 && (
+              <p className="text-sm text-amber-300 font-medium mt-1">
+                {sym}
+                {expenses.reduce((s, e) => s + getAmountPending(e), 0).toFixed(2)} pending
+              </p>
+            )}
+            <div className="flex items-center gap-4 mt-2 text-sm text-white/90">
+              <span className="flex items-center gap-1">
+                <Users className="w-3.5 h-3.5" />
+                {members.filter((m) => !m.status || m.status === "claimed").length} members
+              </span>
+              <span className="flex items-center gap-1">
+                <Tag className="w-3.5 h-3.5" />
+                {expenses.length} expenses
+              </span>
+              {trip.start_date && (
+                <span className="flex items-center gap-1">
+                  <Calendar className="w-3.5 h-3.5" />
+                  {new Date(trip.start_date).toLocaleDateString("en", { month: "short", day: "numeric" })}
+                </span>
+              )}
+            </div>
           </div>
         </div>
 
@@ -204,7 +243,7 @@ export default function TripDetail() {
 
         {/* Tab content */}
         {tab === "expenses" && (
-          <div className="space-y-2">
+          <div className="space-y-4">
             {expenses.length === 0 ? (
               <div className="text-center py-12 rounded-2xl border-2 border-dashed border-border">
                 <Tag className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
@@ -214,14 +253,41 @@ export default function TripDetail() {
                 </p>
               </div>
             ) : (
-              expenses.map((e) => (
-                <ExpenseItem
-                  key={e.id}
-                  expense={e}
-                  currencySymbol={sym}
-                  subgroupName={getSubgroupName(e.subgroup_id)}
-                />
-              ))
+              <>
+                <div className="space-y-2">
+                  {expenses
+                    .filter((e) => !isPartiallyPaid(e))
+                    .map((e) => (
+                      <ExpenseItem
+                        key={e.id}
+                        expense={e}
+                        currencySymbol={sym}
+                        subgroupName={getSubgroupName(e.subgroup_id)}
+                        onChanged={loadData}
+                      />
+                    ))}
+                </div>
+                {expenses.some((e) => isPartiallyPaid(e)) && (
+                  <div>
+                    <p className="text-sm font-medium text-amber-700 mb-2">
+                      Upcoming / Pending
+                    </p>
+                    <div className="space-y-2">
+                      {expenses
+                        .filter((e) => isPartiallyPaid(e))
+                        .map((e) => (
+                          <ExpenseItem
+                            key={e.id}
+                            expense={e}
+                            currencySymbol={sym}
+                            subgroupName={getSubgroupName(e.subgroup_id)}
+                            onChanged={loadData}
+                          />
+                        ))}
+                    </div>
+                  </div>
+                )}
+              </>
             )}
           </div>
         )}

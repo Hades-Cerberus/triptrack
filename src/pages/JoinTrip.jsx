@@ -86,7 +86,7 @@ export default function JoinTrip() {
     try {
       await base44.entities.TripMember.update(m.id, {
         user_id: user.id,
-        user_name: user.full_name || user.email,
+        user_name: user.display_name || user.full_name || user.email,
         user_email: user.email,
         status: "claimed",
       });
@@ -122,7 +122,7 @@ export default function JoinTrip() {
     try {
       await base44.entities.JoinRequest.create({
         trip_id: trip.id,
-        name: matchName.trim() || user.full_name || user.email,
+        name: matchName.trim() || user.display_name || user.full_name || user.email,
         email: matchEmail.trim() || user.email,
         user_id: user.id,
         status: "requested",

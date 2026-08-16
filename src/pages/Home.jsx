@@ -3,8 +3,10 @@ import { Link } from "react-router-dom";
 import { Plus, Plane, LogOut, Compass } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { base44 } from "@/api/base44Client";
+import { Image } from "@/components/ui/image";
 import TripCard from "@/components/trips/TripCard";
 import CreateTripDialog from "@/components/trips/CreateTripDialog";
+import EditTripDialog from "@/components/trips/EditTripDialog";
 
 export default function Home() {
   const [user, setUser] = useState(null);
@@ -12,6 +14,7 @@ export default function Home() {
   const [memberships, setMemberships] = useState([]);
   const [expenses, setExpenses] = useState([]);
   const [showCreate, setShowCreate] = useState(false);
+  const [editingTrip, setEditingTrip] = useState(null);
   const [loading, setLoading] = useState(true);
 
   const loadData = useCallback(async () => {
@@ -54,6 +57,50 @@ export default function Home() {
     window.location.href = "/";
   };
 
+  const handleEditTrip = (trip) => setEditingTrip(trip);
+
+  const handleDeleteTrip = async (trip) => {
+    if (
+      !window.confirm(
+        `Delete "${trip.name}" and all its data? This cannot be undone.`
+      )
+    )
+      return;
+    try {
+      await base44.entities.Expense.deleteMany({ trip_id: trip.id });
+      await base44.entities.Subgroup.deleteMany({ trip_id: trip.id });
+      await base44.entities.TripMember.deleteMany({ trip_id: trip.id });
+      await base44.entities.Trip.delete(trip.id);
+      loadData();
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const handleLeaveTrip = async (trip) => {
+    const myMembership = memberships.find((m) => m.trip_id === trip.id);
+    if (!myMembership) return;
+    try {
+      const allMembers = await base44.entities.TripMember.filter({
+        trip_id: trip.id,
+      });
+      const admins = allMembers.filter(
+        (m) => m.role === "admin" && (!m.status || m.status === "claimed")
+      );
+      if (myMembership.role === "admin" && admins.length <= 1) {
+        window.alert(
+          "You're the only admin. Promote someone else before leaving."
+        );
+        return;
+      }
+      if (!window.confirm(`Leave "${trip.name}"?`)) return;
+      await base44.entities.TripMember.delete(myMembership.id);
+      loadData();
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
@@ -68,12 +115,31 @@ export default function Home() {
               <p className="text-xs text-muted-foreground">Shared trip expenses</p>
             </div>
           </div>
-          <button
-            onClick={handleLogout}
-            className="p-2 rounded-lg text-muted-foreground hover:bg-secondary"
-          >
-            <LogOut className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-2">
+            <Link
+              to="/profile"
+              className="w-9 h-9 rounded-full overflow-hidden bg-gradient-to-br from-primary to-accent flex items-center justify-center text-white font-bold text-sm"
+            >
+              {user?.avatar_url ? (
+                <Image
+                  src={user.avatar_url}
+                  alt="Profile"
+                  className="w-full h-full object-cover"
+                  fittingType="fill"
+                />
+              ) : (
+                (user?.display_name || user?.full_name || user?.email || "?")
+                  .charAt(0)
+                  .toUpperCase()
+              )}
+            </Link>
+            <button
+              onClick={handleLogout}
+              className="p-2 rounded-lg text-muted-foreground hover:bg-secondary"
+            >
+              <LogOut className="w-5 h-5" />
+            </button>
+          </div>
         </div>
       </header>
 
@@ -82,7 +148,7 @@ export default function Home() {
         <div className="mb-6 rounded-2xl bg-gradient-to-br from-primary to-accent p-6 text-white">
           <Plane className="w-8 h-8 mb-2 opacity-80" />
           <h2 className="text-2xl font-bold">
-            {user ? `Hey, ${(user.full_name || user.email || "").split(" ")[0]}!` : "Welcome!"}
+            {user ? `Hey, ${(user.display_name || user.full_name || user.email || "").split(" ")[0]}!` : "Welcome!"}
           </h2>
           <p className="text-white/80 text-sm mt-1">
             Track shared expenses, split costs, and keep your trip budget transparent.
@@ -127,6 +193,10 @@ export default function Home() {
                 trip={trip}
                 memberCount={getMemberCount(trip.id)}
                 expenseTotal={getExpenseTotal(trip.id)}
+                membership={memberships.find((m) => m.trip_id === trip.id)}
+                onEdit={handleEditTrip}
+                onDelete={handleDeleteTrip}
+                onLeave={handleLeaveTrip}
               />
             ))}
           </div>
@@ -141,6 +211,16 @@ export default function Home() {
           loadData();
         }}
         user={user}
+      />
+
+      <EditTripDialog
+        open={!!editingTrip}
+        onClose={() => setEditingTrip(null)}
+        trip={editingTrip}
+        onSaved={() => {
+          setEditingTrip(null);
+          loadData();
+        }}
       />
     </div>
   );
