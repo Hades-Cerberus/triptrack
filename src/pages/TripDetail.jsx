@@ -117,7 +117,7 @@ export default function TripDetail() {
   const handleShare = async () => {
     const url = `${window.location.origin}/join?code=${trip.invite_code}`;
     try {
-      await navigator.share({ title: trip.name, text: `Join my trip on TripSplitter!`, url });
+      await navigator.share({ title: trip.name, text: `Join my trip on Trip Track!`, url });
     } catch {
       try {
         await navigator.clipboard.writeText(url);
