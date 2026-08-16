@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { base44 } from "@/api/base44Client";
 import { Image } from "@/components/ui/image";
+import AvatarPicker from "@/components/profile/AvatarPicker";
 
 export default function Profile() {
   const navigate = useNavigate();
@@ -23,6 +24,7 @@ export default function Profile() {
   const [bgUrl, setBgUrl] = useState("");
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(null);
+  const [showAvatarPicker, setShowAvatarPicker] = useState(false);
 
   const load = async () => {
     try {
@@ -189,19 +191,12 @@ export default function Profile() {
               )}
             </div>
             {editing && (
-              <label className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center cursor-pointer shadow">
-                {uploading === "avatar" ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Camera className="w-4 h-4" />
-                )}
-                <input
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(e) => handleUpload(e, "avatar")}
-                />
-              </label>
+              <button
+                onClick={() => setShowAvatarPicker(true)}
+                className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow"
+              >
+                <Camera className="w-4 h-4" />
+              </button>
             )}
           </div>
         </div>
@@ -226,6 +221,13 @@ export default function Profile() {
           </div>
         </div>
       </main>
+
+      <AvatarPicker
+        open={showAvatarPicker}
+        onClose={() => setShowAvatarPicker(false)}
+        currentAvatarUrl={avatarUrl}
+        onSelect={(url) => setAvatarUrl(url)}
+      />
     </div>
   );
 }
