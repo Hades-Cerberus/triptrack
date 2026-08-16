@@ -14,6 +14,7 @@ export default function Home() {
   const [user, setUser] = useState(null);
   const [trips, setTrips] = useState([]);
   const [memberships, setMemberships] = useState([]);
+  const [tripMembers, setTripMembers] = useState([]);
   const [expenses, setExpenses] = useState([]);
   const [showCreate, setShowCreate] = useState(false);
   const [editingTrip, setEditingTrip] = useState(null);
@@ -35,6 +36,8 @@ export default function Home() {
         const allExpenses = await base44.entities.Expense.list();
         const myExpenses = allExpenses.filter((e) => tripIds.includes(e.trip_id));
         setExpenses(myExpenses);
+        const allMembers = await base44.entities.TripMember.list();
+        setTripMembers(allMembers.filter((m) => tripIds.includes(m.trip_id)));
       }
     } catch (e) {
       console.error(e);
@@ -50,7 +53,9 @@ export default function Home() {
     usePullToRefresh(loadData);
 
   const getMemberCount = (tripId) =>
-    memberships.filter((m) => m.trip_id === tripId).length;
+    tripMembers.filter(
+      (m) => m.trip_id === tripId && (!m.status || m.status === "claimed")
+    ).length;
 
   const getExpenseTotal = (tripId) =>
     expenses
