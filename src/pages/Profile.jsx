@@ -8,6 +8,7 @@ import {
   LogOut,
   Check,
   Trash2,
+  GraduationCap,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,6 +20,7 @@ import AvatarPicker from "@/components/profile/AvatarPicker";
 import AvatarChoice from "@/components/profile/AvatarChoice";
 import ThemeToggle from "@/components/profile/ThemeToggle";
 import { useToast } from "@/components/ui/use-toast";
+import { requestTutorialReplay } from "@/lib/tutorialState";
 import {
   AlertDialog,
   AlertDialogContent,
@@ -303,6 +305,27 @@ export default function Profile() {
         <div className="mt-6 space-y-2">
           <Label>Appearance</Label>
           <ThemeToggle />
+        </div>
+
+        {/* Help */}
+        <div className="mt-6 space-y-2">
+          <Label>Help</Label>
+          <button
+            onClick={requestTutorialReplay}
+            className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-border bg-card hover:bg-secondary/60 transition-colors text-left"
+          >
+            <span className="w-9 h-9 rounded-full bg-primary/10 text-primary flex items-center justify-center">
+              <GraduationCap className="w-5 h-5" />
+            </span>
+            <span className="flex-1">
+              <span className="block text-sm font-medium text-foreground">
+                View tutorial again
+              </span>
+              <span className="block text-xs text-muted-foreground">
+                Replay the quick feature walkthrough
+              </span>
+            </span>
+          </button>
         </div>
 
         {/* Danger zone */}

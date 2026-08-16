@@ -13,6 +13,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useLocation } from "react-router-dom";
 import Splash from '@/components/Splash';
 import BottomTabBar from '@/components/layout/BottomTabBar';
+import TutorialGate from '@/components/tutorial/TutorialGate';
 
 const Home = lazy(() => import('@/pages/Home'));
 const TripDetail = lazy(() => import('@/pages/TripDetail'));
@@ -113,7 +114,9 @@ function App() {
           <Router>
             <ScrollToTop />
             <Splash />
-            <AuthenticatedApp />
+            <TutorialGate>
+              <AuthenticatedApp />
+            </TutorialGate>
           </Router>
           <Toaster />
         </QueryClientProvider>
