@@ -9,13 +9,13 @@ export default function LineArtFooter() {
 
   return (
     <div
-      className="w-full h-[33vh] pointer-events-none select-none overflow-hidden"
+      className="w-full h-[33vh] bg-background pointer-events-none select-none overflow-hidden"
       aria-hidden
     >
       <img
         src={url}
         alt=""
-        className="w-[110%] h-full object-cover object-bottom -ml-[5%] mix-blend-multiply dark:invert dark:mix-blend-screen"
+        className="w-full h-full object-contain object-bottom mix-blend-multiply dark:invert dark:mix-blend-screen"
       />
     </div>
   );
