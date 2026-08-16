@@ -1,0 +1,73 @@
+{
+  "name": "ExpenseEditLog",
+  "type": "object",
+  "properties": {
+    "expense_id": {
+      "type": "string",
+      "title": "Expense ID"
+    },
+    "trip_id": {
+      "type": "string",
+      "title": "Trip ID"
+    },
+    "actor_id": {
+      "type": "string",
+      "title": "Actor User ID"
+    },
+    "actor_name": {
+      "type": "string",
+      "title": "Actor Name"
+    },
+    "action": {
+      "type": "string",
+      "enum": [
+        "create",
+        "update",
+        "delete",
+        "payment",
+        "undo"
+      ],
+      "default": "create",
+      "title": "Action"
+    },
+    "previous_snapshot": {
+      "type": "object",
+      "title": "Previous Snapshot"
+    },
+    "new_snapshot": {
+      "type": "object",
+      "title": "New Snapshot"
+    }
+  },
+  "required": [
+    "action"
+  ],
+  "rls": {
+    "create": null,
+    "read": null,
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

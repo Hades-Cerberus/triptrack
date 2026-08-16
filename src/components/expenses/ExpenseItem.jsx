@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Receipt, Clock, CreditCard, Pencil } from "lucide-react";
+import { Receipt, Clock, CreditCard, Pencil, History } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import { getAmountPaid, getAmountPending, isPartiallyPaid } from "@/lib/splitCalculator";
 import RecordPaymentDialog from "@/components/expenses/RecordPaymentDialog";
@@ -13,6 +13,7 @@ export default function ExpenseItem({
   onEdit,
   onChanged,
   onOptimisticUpdate,
+  onShowHistory,
 }) {
   const [showPay, setShowPay] = useState(false);
   const sym = currencySymbol || "$";
@@ -20,6 +21,7 @@ export default function ExpenseItem({
   const pending = getAmountPending(expense);
   const partial = isPartiallyPaid(expense);
   const canEdit = currentUserId && (expense.paid_by === currentUserId);
+  const hasOriginal = expense.original_currency && expense.original_amount != null;
 
   return (
     <>
@@ -93,6 +95,16 @@ export default function ExpenseItem({
               {(expense.amount || 0).toFixed(2)}
             </p>
           )}
+          {hasOriginal && (
+            <p className="text-[10px] text-muted-foreground">
+              ≈ {expense.original_amount.toFixed(2)} {expense.original_currency}
+            </p>
+          )}
+          {expense.tax > 0 && (
+            <p className="text-[10px] text-muted-foreground">
+              incl. {sym}{expense.tax.toFixed(2)} tax
+            </p>
+          )}
           {expense.date && (
             <p className="text-xs text-muted-foreground">
               {new Date(expense.date).toLocaleDateString("en", {
@@ -102,6 +114,15 @@ export default function ExpenseItem({
             </p>
           )}
         </div>
+        {onShowHistory && (
+          <button
+            onClick={() => onShowHistory(expense)}
+            aria-label="Edit history"
+            className="shrink-0 min-w-[40px] min-h-[40px] p-2 rounded-lg text-muted-foreground hover:bg-secondary flex items-center justify-center"
+          >
+            <History className="w-4 h-4" />
+          </button>
+        )}
         {canEdit && onEdit && (
           <button
             onClick={() => onEdit(expense)}

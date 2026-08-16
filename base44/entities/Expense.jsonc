@@ -12,7 +12,20 @@
     },
     "amount": {
       "type": "number",
-      "title": "Total Amount"
+      "title": "Total Amount (master currency)"
+    },
+    "tax": {
+      "type": "number",
+      "title": "Tax Amount (master currency)",
+      "default": 0
+    },
+    "original_amount": {
+      "type": "number",
+      "title": "Original Amount Entered"
+    },
+    "original_currency": {
+      "type": "string",
+      "title": "Original Currency Code"
     },
     "amount_paid": {
       "type": "number",

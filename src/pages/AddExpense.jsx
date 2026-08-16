@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { ArrowLeft, Loader2 } from "lucide-react";
+import { ArrowLeft, Loader2, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -9,28 +9,47 @@ import ReceiptUpload from "@/components/expenses/ReceiptUpload";
 import MemberAvatar from "@/components/trips/MemberAvatar";
 import LineArtFooter from "@/components/layout/LineArtFooter";
 import { useToast } from "@/components/ui/use-toast";
+import { useExpenseSync } from "@/hooks/useExpenseSync";
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from "@/components/ui/select";
+import { CURRENCIES, getCurrency } from "@/lib/currencies";
+
+function round2(n) {
+  return Math.round((n + Number.EPSILON) * 100) / 100;
+}
 
 export default function AddExpense() {
   const { id, expenseId } = useParams();
   const navigate = useNavigate();
   const isEdit = Boolean(expenseId);
+  const { createExpense, updateExpense } = useExpenseSync();
   const [user, setUser] = useState(null);
   const [trip, setTrip] = useState(null);
   const [subgroups, setSubgroups] = useState([]);
   const [members, setMembers] = useState([]);
   const [form, setForm] = useState({
     amount: "",
+    tax: "",
+    isPartial: false,
     amountPaid: "",
     dueDate: "",
-    isPartial: false,
     description: "",
     date: new Date().toISOString().slice(0, 10),
     subgroup_id: "",
     receipt_url: "",
+    localCurrency: "USD",
   });
   const [splitBetween, setSplitBetween] = useState([]);
   const [saving, setSaving] = useState(false);
   const [autoFilled, setAutoFilled] = useState(false);
+  const [converting, setConverting] = useState(false);
+  const [convertedAmount, setConvertedAmount] = useState(null);
+  const [convertedTax, setConvertedTax] = useState(null);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -40,6 +59,7 @@ export default function AddExpense() {
         setUser(me);
         const t = await base44.entities.Trip.get(id);
         setTrip(t);
+        setForm((f) => ({ ...f, localCurrency: t.currency || "USD" }));
         const [sgs, mbs] = await Promise.all([
           base44.entities.Subgroup.filter({ trip_id: id }),
           base44.entities.TripMember.filter({ trip_id: id }),
@@ -52,16 +72,21 @@ export default function AddExpense() {
           const exp = await base44.entities.Expense.get(expenseId);
           const partial = exp.payment_status === "partial" || exp.payment_status === "pending";
           setForm({
-            amount: String(exp.amount ?? ""),
+            amount: exp.original_amount ? String(exp.original_amount) : String(exp.amount ?? ""),
+            tax: exp.tax ? String(exp.tax) : "",
+            isPartial: partial,
             amountPaid: String(exp.amount_paid ?? ""),
             dueDate: exp.due_date || "",
-            isPartial: partial,
             description: exp.description || "",
             date: exp.date || new Date().toISOString().slice(0, 10),
             subgroup_id: exp.subgroup_id || "",
             receipt_url: exp.receipt_url || "",
+            localCurrency: exp.original_currency || t.currency || "USD",
           });
           setSplitBetween(exp.split_between || []);
+          if (exp.original_currency && exp.original_currency !== t.currency) {
+            setConvertedAmount(exp.amount);
+          }
         }
       } catch (e) {
         console.error(e);
@@ -70,6 +95,40 @@ export default function AddExpense() {
   }, [id, expenseId]);
 
   const update = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+
+  // Live currency conversion when amount or local currency changes (and differs from trip currency)
+  useEffect(() => {
+    const tripCurrency = trip?.currency;
+    const amt = parseFloat(form.amount);
+    if (!tripCurrency || !amt || form.localCurrency === tripCurrency) {
+      setConvertedAmount(null);
+      setConvertedTax(null);
+      return;
+    }
+    let cancelled = false;
+    setConverting(true);
+    (async () => {
+      try {
+        const res = await base44.functions.invoke("convertCurrency", {
+          amount: amt,
+          from: form.localCurrency,
+          to: tripCurrency,
+        });
+        if (!cancelled) {
+          setConvertedAmount(res.data?.converted ?? null);
+          const rate = res.data?.rate;
+          const taxVal = parseFloat(form.tax) || 0;
+          setConvertedTax(rate && taxVal ? round2(taxVal * rate) : null);
+        }
+      } catch (e) {
+        if (!cancelled) setConvertedAmount(null);
+        setConvertedTax(null);
+      } finally {
+        if (!cancelled) setConverting(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [form.amount, form.tax, form.localCurrency, trip?.currency]);
 
   const pickSubgroup = (sgId) => {
     setForm((f) => ({ ...f, subgroup_id: sgId }));
@@ -93,14 +152,21 @@ export default function AddExpense() {
     if (!form.amount || !form.description.trim() || !form.subgroup_id) return;
     setSaving(true);
     try {
-      const total = parseFloat(form.amount);
-      let amountPaid = total;
+      const localAmount = parseFloat(form.amount);
+      const tripCurrency = trip.currency;
+      const isForeign = form.localCurrency !== tripCurrency;
+      const masterAmount =
+        isForeign && convertedAmount != null ? convertedAmount : localAmount;
+      const taxVal =
+        isForeign && convertedTax != null ? convertedTax : (form.tax ? parseFloat(form.tax) : 0);
+
+      let amountPaid = masterAmount;
       let paymentStatus = "paid";
       let amountPending = 0;
       let dueDate = null;
       if (form.isPartial) {
         amountPaid = parseFloat(form.amountPaid) || 0;
-        amountPending = Math.max(0, total - amountPaid);
+        amountPending = Math.max(0, masterAmount - amountPaid);
         paymentStatus =
           amountPending < 0.01 ? "paid" : amountPaid > 0 ? "partial" : "pending";
         dueDate = form.dueDate || null;
@@ -108,7 +174,10 @@ export default function AddExpense() {
       const payload = {
         trip_id: id,
         subgroup_id: form.subgroup_id,
-        amount: total,
+        amount: masterAmount,
+        tax: taxVal,
+        original_amount: isForeign ? localAmount : null,
+        original_currency: isForeign ? form.localCurrency : null,
         amount_paid: amountPaid,
         amount_pending: amountPending,
         payment_status: paymentStatus,
@@ -119,16 +188,25 @@ export default function AddExpense() {
         split_between: splitBetween,
       };
       if (isEdit) {
-        await base44.entities.Expense.update(expenseId, payload);
+        const prev = await base44.entities.Expense.get(expenseId);
+        await updateExpense(expenseId, payload, prev);
+        navigate(`/trip/${id}`);
       } else {
-        await base44.entities.Expense.create({
+        const fullPayload = {
           ...payload,
           paid_by: user.id,
           paid_by_name: user.display_name || user.full_name || user.email,
           paid_by_avatar_url: user.avatar_url || null,
-        });
+        };
+        const res = await createExpense(fullPayload);
+        if (res.status === "pending") {
+          toast({
+            title: "Saved offline",
+            description: "Your expense will sync when you're back online.",
+          });
+        }
+        navigate(`/trip/${id}`);
       }
-      navigate(`/trip/${id}`);
     } catch (e) {
       console.error(e);
       toast({
@@ -140,7 +218,9 @@ export default function AddExpense() {
     setSaving(false);
   };
 
-  const sym = trip?.currency_symbol || "$";
+  const sym = getCurrency(form.localCurrency).symbol || "$";
+  const tripSym = trip?.currency_symbol || "$";
+  const isForeign = trip && form.localCurrency !== trip.currency;
 
   return (
     <div className="min-h-screen bg-background">
@@ -163,8 +243,26 @@ export default function AddExpense() {
       </header>
 
       <main className="max-w-2xl mx-auto px-4 py-6 pb-20 space-y-5">
-        {/* Amount */}
+        {/* Amount + currency */}
         <div className="text-center py-4">
+          <div className="flex items-center justify-center gap-2 mb-2">
+            <span className="text-sm text-muted-foreground">Currency</span>
+            <Select
+              value={form.localCurrency}
+              onValueChange={(v) => update("localCurrency", v)}
+            >
+              <SelectTrigger className="w-[110px] h-8 text-sm">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {CURRENCIES.map((c) => (
+                  <SelectItem key={c.code} value={c.code}>
+                    {c.code}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
           <Label className="text-muted-foreground text-sm">Amount</Label>
           <div className="flex items-center justify-center gap-1 mt-2">
             <span className="text-3xl font-bold text-muted-foreground">{sym}</span>
@@ -182,6 +280,45 @@ export default function AddExpense() {
           {autoFilled && (
             <p className="text-xs text-primary/70 mt-1">Auto-filled from receipt</p>
           )}
+          {isForeign && (
+            <p className="text-xs text-muted-foreground mt-2 flex items-center justify-center gap-1">
+              {converting ? (
+                <>
+                  <RefreshCw className="w-3 h-3 animate-spin" />
+                  Converting…
+                </>
+              ) : convertedAmount != null ? (
+                <>
+                  ≈ {tripSym}
+                  {convertedAmount.toFixed(2)} {trip.currency}
+                </>
+              ) : (
+                <span className="text-amber-600">
+                  Conversion needs internet — will use entered amount
+                </span>
+              )}
+            </p>
+          )}
+        </div>
+
+        {/* Tax */}
+        <div>
+          <Label htmlFor="tax">Tax (optional)</Label>
+          <div className="flex items-center gap-2 mt-1">
+            <span className="text-muted-foreground">{sym}</span>
+            <Input
+              id="tax"
+              type="number"
+              inputMode="decimal"
+              step="0.01"
+              value={form.tax}
+              onChange={(e) => update("tax", e.target.value)}
+              placeholder="0.00"
+            />
+          </div>
+          <p className="text-xs text-muted-foreground mt-1">
+            Split proportionally across selected members.
+          </p>
         </div>
 
         {/* Description */}
@@ -227,7 +364,7 @@ export default function AddExpense() {
               </p>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <Label htmlFor="amount-paid">Amount paid so far</Label>
+                  <Label htmlFor="amount-paid">Amount paid so far ({tripSym})</Label>
                   <Input
                     id="amount-paid"
                     type="number"
@@ -287,13 +424,16 @@ export default function AddExpense() {
               receiptUrl={form.receipt_url}
               onUpload={(url) => update("receipt_url", url)}
               onExtracted={(data) => {
-                setForm((f) => ({
-                  ...f,
-                  amount: data.amount != null ? String(data.amount) : f.amount,
-                  description: data.description || f.description,
-                  date: data.date || f.date,
-                }));
-                if (data && (data.amount || data.description || data.date)) {
+                setForm((f) => {
+                  const next = { ...f };
+                  if (data.amount != null) next.amount = String(data.amount);
+                  if (data.tax != null) next.tax = String(data.tax);
+                  if (data.description) next.description = data.description;
+                  if (data.date) next.date = data.date;
+                  if (data.currency) next.localCurrency = data.currency;
+                  return next;
+                });
+                if (data && (data.amount || data.description || data.date || data.tax)) {
                   setAutoFilled(true);
                 }
               }}

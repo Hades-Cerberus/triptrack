@@ -23,8 +23,10 @@ const Login = lazy(() => import('@/pages/Login'));
 const Register = lazy(() => import('@/pages/Register'));
 const ForgotPassword = lazy(() => import('@/pages/ForgotPassword'));
 const ResetPassword = lazy(() => import('@/pages/ResetPassword'));
+const ShareView = lazy(() => import('@/pages/ShareView'));
 
 const AUTH_PATHS = ['/login', '/register', '/forgot-password', '/reset-password'];
+const PUBLIC_PATHS = ['/share'];
 
 const PageLoader = () => (
   <div className="fixed inset-0 flex items-center justify-center bg-background">
@@ -45,8 +47,9 @@ const AuthenticatedApp = () => {
     );
   }
 
-  // Handle authentication errors
-  if (authError) {
+  // Handle authentication errors (public pages bypass the auth gate)
+  const isPublic = PUBLIC_PATHS.includes(location.pathname);
+  if (authError && !isPublic) {
     if (authError.type === 'user_not_registered') {
       return <UserNotRegisteredError />;
     } else if (authError.type === 'auth_required') {
@@ -80,6 +83,7 @@ const AuthenticatedApp = () => {
               transition={{ duration: 0.22, ease: "easeInOut" }}
             >
               <Routes location={location}>
+                <Route path="/share" element={<ShareView />} />
                 <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>
                   <Route path="/" element={<Home />} />
                   <Route path="/trip/:id" element={<TripDetail />} />

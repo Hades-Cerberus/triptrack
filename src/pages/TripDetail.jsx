@@ -36,6 +36,11 @@ import LineArtFooter from "@/components/layout/LineArtFooter";
 import PalettePicker from "@/components/trips/PalettePicker";
 import { getPaletteStyle } from "@/lib/tripPalettes";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh";
+import { useExpenseSync } from "@/hooks/useExpenseSync";
+import PendingSyncBanner from "@/components/expenses/PendingSyncBanner";
+import PendingExpenseCard from "@/components/expenses/PendingExpenseCard";
+import EditHistoryDialog from "@/components/expenses/EditHistoryDialog";
+import { useToast } from "@/components/ui/use-toast";
 
 const TABS = [
   { id: "expenses", label: "Expenses", icon: Tag },
@@ -57,6 +62,10 @@ export default function TripDetail() {
   const [showExport, setShowExport] = useState(false);
   const [showShare, setShowShare] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [historyExpense, setHistoryExpense] = useState(null);
+  const [regenerating, setRegenerating] = useState(false);
+  const sync = useExpenseSync();
+  const { toast } = useToast();
 
   const loadData = useCallback(async () => {
     try {
@@ -117,17 +126,33 @@ export default function TripDetail() {
   };
 
   const handleShare = async () => {
-    const url = `${window.location.origin}/join?code=${trip.invite_code}`;
+    setShowShare(true);
+  };
+
+  const handleCopyShareLink = async () => {
+    const url = `${window.location.origin}/share?code=${trip.invite_code}`;
     try {
-      await navigator.share({ title: trip.name, text: `Join my trip on Trip Track!`, url });
+      await navigator.clipboard.writeText(url);
+      toast({ title: "Read-only share link copied" });
     } catch {
-      try {
-        await navigator.clipboard.writeText(url);
-        alert("Invite link copied!");
-      } catch {
-        setShowShare(true);
-      }
+      toast({ title: "Copy failed", variant: "destructive" });
     }
+  };
+
+  const handleRegenerateCode = async () => {
+    if (!canManage) return;
+    if (!window.confirm("Generate a new invite code? Old share and join links will stop working.")) return;
+    setRegenerating(true);
+    try {
+      const newCode = Math.random().toString(36).substring(2, 8).toUpperCase();
+      const updated = await base44.entities.Trip.update(trip.id, { invite_code: newCode });
+      setTrip(updated);
+      toast({ title: "Invite code regenerated" });
+    } catch (e) {
+      console.error(e);
+      toast({ title: "Could not regenerate", variant: "destructive" });
+    }
+    setRegenerating(false);
   };
 
   const getSubgroupName = (sgId) => subgroups.find((sg) => sg.id === sgId)?.name;
@@ -290,7 +315,19 @@ export default function TripDetail() {
         {/* Tab content */}
         {tab === "expenses" && (
           <div className="space-y-4">
-            {expenses.length === 0 ? (
+            <PendingSyncBanner
+              count={sync.pendingCreates.length + sync.queue.length}
+              processing={sync.processing}
+              onRetry={sync.retry}
+            />
+            {sync.pendingCreates.length > 0 && (
+              <div className="space-y-2">
+                {sync.pendingCreates.map((p) => (
+                  <PendingExpenseCard key={p._pendingId} data={p.data} sym={sym} />
+                ))}
+              </div>
+            )}
+            {expenses.length === 0 && sync.pendingCreates.length === 0 ? (
               <div className="text-center py-12 rounded-2xl border-2 border-dashed border-border">
                 <Tag className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
                 <p className="text-muted-foreground font-medium">No expenses yet</p>
@@ -315,6 +352,7 @@ export default function TripDetail() {
                         }
                         onChanged={loadData}
                         onOptimisticUpdate={updateExpenseOptimistic}
+                        onShowHistory={(exp) => setHistoryExpense(exp)}
                       />
                     ))}
                 </div>
@@ -337,6 +375,7 @@ export default function TripDetail() {
                               navigate(`/trip/${id}/edit/${exp.id}`)
                             }
                             onChanged={loadData}
+                            onShowHistory={(exp) => setHistoryExpense(exp)}
                           />
                         ))}
                     </div>
@@ -422,11 +461,26 @@ export default function TripDetail() {
             <DialogTitle>Share Trip</DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
-            <p className="text-sm text-muted-foreground">
-              Share this link or invite code with your travel group:
-            </p>
-            <div className="p-3 rounded-lg bg-secondary break-all text-sm">
-              {window.location.origin}/join?code={trip.invite_code}
+            <div className="p-3 rounded-lg bg-secondary/60 border border-border">
+              <p className="text-xs font-semibold text-foreground mb-1">Join link (full access)</p>
+              <p className="text-xs text-muted-foreground mb-2">
+                Friends use this to join and add expenses.
+              </p>
+              <div className="p-2 rounded-lg bg-card break-all text-xs border border-border">
+                {window.location.origin}/join?code={trip.invite_code}
+              </div>
+            </div>
+            <div className="p-3 rounded-lg bg-secondary/60 border border-border">
+              <p className="text-xs font-semibold text-foreground mb-1">Read-only view link</p>
+              <p className="text-xs text-muted-foreground mb-2">
+                Anyone with the code can see balances — no account needed.
+              </p>
+              <div className="p-2 rounded-lg bg-card break-all text-xs border border-border">
+                {window.location.origin}/share?code={trip.invite_code}
+              </div>
+              <Button variant="outline" size="sm" className="w-full mt-2" onClick={handleCopyShareLink}>
+                Copy view link
+              </Button>
             </div>
             <div className="p-3 rounded-lg bg-secondary text-center">
               <p className="text-xs text-muted-foreground mb-1">Invite Code</p>
@@ -434,9 +488,27 @@ export default function TripDetail() {
                 {trip.invite_code}
               </code>
             </div>
+            {canManage && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-full"
+                disabled={regenerating}
+                onClick={handleRegenerateCode}
+              >
+                {regenerating ? "Regenerating…" : "Regenerate code (revokes old links)"}
+              </Button>
+            )}
           </div>
         </DialogContent>
       </Dialog>
+
+      <EditHistoryDialog
+        open={!!historyExpense}
+        onClose={() => setHistoryExpense(null)}
+        expense={historyExpense}
+        onChanged={loadData}
+      />
     </div>
   );
 }

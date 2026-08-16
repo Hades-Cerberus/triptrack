@@ -182,6 +182,9 @@ export default function Home() {
           <p className="text-white/80 text-sm mt-1">
             Track shared expenses, split costs, and keep your trip budget transparent.
           </p>
+          <span className="inline-flex items-center gap-1 mt-3 px-2.5 py-1 rounded-full bg-white/15 text-white text-xs font-medium backdrop-blur-sm">
+            ✦ Free for core use — no caps, no ads
+          </span>
         </div>
 
         {/* Actions */}

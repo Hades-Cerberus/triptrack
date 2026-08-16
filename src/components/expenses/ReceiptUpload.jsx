@@ -14,21 +14,25 @@ export default function ReceiptUpload({ receiptUrl, onUpload, onExtracted }) {
     try {
       const res = await base44.integrations.Core.InvokeLLM({
         prompt:
-          "Extract the total amount, a short description/merchant name, and the date from this receipt image. Return amount as a number, date as YYYY-MM-DD. If a field cannot be determined, return null for it.",
+          "Extract the grand total amount, the tax amount, a short description/merchant name, the date, and the currency code from this receipt image. Return amounts as numbers, date as YYYY-MM-DD, currency as a 3-letter ISO code (e.g. USD, EUR). If a field cannot be determined, return null for it.",
         file_urls: [url],
         response_json_schema: {
           type: "object",
           properties: {
             amount: { type: "number" },
+            tax: { type: "number" },
             description: { type: "string" },
             date: { type: "string" },
+            currency: { type: "string" },
           },
         },
       });
       onExtracted({
         amount: res?.amount ?? null,
+        tax: res?.tax ?? null,
         description: res?.description || "",
         date: res?.date || "",
+        currency: res?.currency || "",
       });
     } catch (err) {
       console.error(err);

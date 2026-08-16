@@ -2,7 +2,7 @@ import React from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Home as HomeIcon, Compass, User } from "lucide-react";
 
-const AUTH_PATHS = ["/login", "/register", "/forgot-password", "/reset-password"];
+const AUTH_PATHS = ["/login", "/register", "/forgot-password", "/reset-password", "/share"];
 
 const TABS = [
   { to: "/", label: "Home", icon: HomeIcon },
