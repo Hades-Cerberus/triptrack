@@ -23,6 +23,8 @@ export default function Profile() {
   const [name, setName] = useState("");
   const [avatarUrl, setAvatarUrl] = useState("");
   const [bgUrl, setBgUrl] = useState("");
+  const [age, setAge] = useState("");
+  const [phone, setPhone] = useState("");
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(null);
   const [showAvatarPicker, setShowAvatarPicker] = useState(false);
@@ -35,6 +37,8 @@ export default function Profile() {
       setName(me.display_name || me.full_name || "");
       setAvatarUrl(me.avatar_url || "");
       setBgUrl(me.background_url || "");
+      setAge(me.age != null ? String(me.age) : "");
+      setPhone(me.phone_number || "");
     } catch (e) {
       console.error(e);
     }
@@ -65,6 +69,8 @@ export default function Profile() {
         display_name: name.trim() || null,
         avatar_url: avatarUrl || null,
         background_url: bgUrl || null,
+        age: age ? Number(age) : null,
+        phone_number: phone.trim() || null,
       });
       try {
         await base44.entities.TripMember.updateMany(
@@ -175,7 +181,7 @@ export default function Profile() {
             </label>
           )}
           {/* Avatar */}
-          <div className="absolute -bottom-12 left-5">
+          <div className="absolute left-4 top-1/2 -translate-y-1/2">
             <button
               onClick={() => setShowAvatarChoice(true)}
               className="relative w-24 h-24 rounded-full border-4 border-background bg-secondary overflow-hidden"
@@ -202,7 +208,7 @@ export default function Profile() {
         </div>
 
         {/* Info */}
-        <div className="mt-16 space-y-4">
+        <div className="mt-6 space-y-4">
           <div>
             <Label>Display Name</Label>
             {editing ? (
@@ -218,6 +224,37 @@ export default function Profile() {
           <div>
             <Label>Email</Label>
             <p className="text-muted-foreground">{user.email}</p>
+          </div>
+          <div>
+            <Label>Age</Label>
+            {editing ? (
+              <Input
+                type="number"
+                min="0"
+                value={age}
+                onChange={(e) => setAge(e.target.value)}
+                placeholder="Add your age"
+              />
+            ) : (
+              <p className="text-muted-foreground">
+                {user.age != null ? user.age : "—"}
+              </p>
+            )}
+          </div>
+          <div>
+            <Label>Phone Number</Label>
+            {editing ? (
+              <Input
+                type="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="Add your phone number"
+              />
+            ) : (
+              <p className="text-muted-foreground">
+                {user.phone_number || "—"}
+              </p>
+            )}
           </div>
         </div>
       </main>

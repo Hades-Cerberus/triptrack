@@ -19,6 +19,14 @@
     "background_url": {
       "type": "string",
       "title": "Profile Background URL"
+    },
+    "age": {
+      "type": "number",
+      "title": "Age"
+    },
+    "phone_number": {
+      "type": "string",
+      "title": "Phone Number"
     }
   },
   "required": [
