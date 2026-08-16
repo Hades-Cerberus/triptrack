@@ -14,6 +14,7 @@ import { Label } from "@/components/ui/label";
 import { base44 } from "@/api/base44Client";
 import { Image } from "@/components/ui/image";
 import AvatarPicker from "@/components/profile/AvatarPicker";
+import AvatarChoice from "@/components/profile/AvatarChoice";
 
 export default function Profile() {
   const navigate = useNavigate();
@@ -25,6 +26,7 @@ export default function Profile() {
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(null);
   const [showAvatarPicker, setShowAvatarPicker] = useState(false);
+  const [showAvatarChoice, setShowAvatarChoice] = useState(false);
 
   const load = async () => {
     try {
@@ -174,7 +176,10 @@ export default function Profile() {
           )}
           {/* Avatar */}
           <div className="absolute -bottom-12 left-5">
-            <div className="w-24 h-24 rounded-full border-4 border-background bg-secondary overflow-hidden">
+            <button
+              onClick={() => setShowAvatarChoice(true)}
+              className="relative w-24 h-24 rounded-full border-4 border-background bg-secondary overflow-hidden"
+            >
               {avatarUrl ? (
                 <Image
                   src={avatarUrl}
@@ -189,15 +194,10 @@ export default function Profile() {
                     .toUpperCase()}
                 </div>
               )}
-            </div>
-            {editing && (
-              <button
-                onClick={() => setShowAvatarPicker(true)}
-                className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow"
-              >
-                <Camera className="w-4 h-4" />
-              </button>
-            )}
+              <span className="absolute bottom-0 right-0 w-7 h-7 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow">
+                <Camera className="w-3.5 h-3.5" />
+              </span>
+            </button>
           </div>
         </div>
 
@@ -222,6 +222,12 @@ export default function Profile() {
         </div>
       </main>
 
+      <AvatarChoice
+        open={showAvatarChoice}
+        onClose={() => setShowAvatarChoice(false)}
+        onUploaded={(url) => setAvatarUrl(url)}
+        onChoosePreset={() => setShowAvatarPicker(true)}
+      />
       <AvatarPicker
         open={showAvatarPicker}
         onClose={() => setShowAvatarPicker(false)}
