@@ -5,9 +5,6 @@ import {
   Compass,
   Loader2,
   CheckCircle2,
-  UserPlus,
-  Mail,
-  Search,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import LineArtFooter from "@/components/layout/LineArtFooter";
@@ -20,13 +17,9 @@ export default function JoinTrip() {
   const [searchParams] = useSearchParams();
   const [code, setCode] = useState(searchParams.get("code") || "");
   const [user, setUser] = useState(null);
-  const [trip, setTrip] = useState(null);
-  const [pending, setPending] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [step, setStep] = useState("code"); // code | claim | requested | joined
+  const [step, setStep] = useState("code"); // code | joined
   const [error, setError] = useState("");
-  const [matchName, setMatchName] = useState("");
-  const [matchEmail, setMatchEmail] = useState("");
 
   useEffect(() => {
     (async () => {
@@ -39,11 +32,10 @@ export default function JoinTrip() {
     })();
   }, []);
 
-  const lookupTrip = async (codeVal) => {
+  const joinTrip = async (codeVal) => {
     if (!codeVal.trim() || !user) return;
     setLoading(true);
     setError("");
-    setTrip(null);
     try {
       const allTrips = await base44.entities.Trip.list();
       const found = allTrips.find(
@@ -51,87 +43,35 @@ export default function JoinTrip() {
       );
       if (!found) {
         setError("No trip found with that code.");
-        setStep("code");
-      } else {
-        setTrip(found);
-        const existing = await base44.entities.TripMember.filter({
+        setLoading(false);
+        return;
+      }
+
+      const existing = await base44.entities.TripMember.filter({
+        trip_id: found.id,
+        user_id: user.id,
+      });
+      const alreadyMember =
+        existing.length > 0 &&
+        (!existing[0].status || existing[0].status === "claimed");
+
+      if (!alreadyMember) {
+        await base44.entities.TripMember.create({
           trip_id: found.id,
           user_id: user.id,
+          user_name: user.display_name || user.full_name || user.email,
+          user_email: user.email,
+          avatar_url: user.avatar_url || null,
+          role: "member",
+          status: "claimed",
         });
-        if (
-          existing.length > 0 &&
-          (!existing[0].status || existing[0].status === "claimed")
-        ) {
-          setStep("joined");
-          setTimeout(() => navigate(`/trip/${found.id}`), 1000);
-        } else {
-          const allMembers = await base44.entities.TripMember.filter({
-            trip_id: found.id,
-          });
-          const unclaimed = allMembers.filter(
-            (m) => m.status === "pending" || m.status === "invited"
-          );
-          setPending(unclaimed);
-          setStep("claim");
-        }
       }
-    } catch (e) {
-      setError("Something went wrong.");
-    }
-    setLoading(false);
-  };
 
-  const claimMember = async (m) => {
-    setLoading(true);
-    setError("");
-    try {
-      await base44.entities.TripMember.update(m.id, {
-        user_id: user.id,
-        user_name: user.display_name || user.full_name || user.email,
-        user_email: user.email,
-        avatar_url: user.avatar_url || null,
-        status: "claimed",
-      });
       setStep("joined");
-      setTimeout(() => navigate(`/trip/${trip.id}`), 1200);
+      setTimeout(() => navigate(`/trip/${found.id}`), 1000);
     } catch (e) {
-      setError("Could not claim your spot.");
-    }
-    setLoading(false);
-  };
-
-  const handleMatch = async () => {
-    const name = matchName.trim().toLowerCase();
-    const email = matchEmail.trim().toLowerCase();
-    const match = pending.find((m) => {
-      const mName = (m.user_name || "").toLowerCase();
-      const mEmail = (m.user_email || "").toLowerCase();
-      return (
-        (email && mEmail === email) || (name && mName === name)
-      );
-    });
-    if (match) {
-      claimMember(match);
-    } else {
-      setError("No matching pre-added member found. You can request to join instead.");
-    }
-  };
-
-  const requestToJoin = async () => {
-    if (!trip || !user) return;
-    setLoading(true);
-    setError("");
-    try {
-      await base44.entities.JoinRequest.create({
-        trip_id: trip.id,
-        name: matchName.trim() || user.display_name || user.full_name || user.email,
-        email: matchEmail.trim() || user.email,
-        user_id: user.id,
-        status: "requested",
-      });
-      setStep("requested");
-    } catch (e) {
-      setError("Could not submit request.");
+      console.error(e);
+      setError("Could not join the trip. Please try again.");
     }
     setLoading(false);
   };
@@ -165,7 +105,7 @@ export default function JoinTrip() {
                 Got an invite code?
               </h2>
               <p className="text-muted-foreground mt-1">
-                Enter the code your friend shared to join their trip.
+                Enter the code your friend shared to join the trip instantly.
               </p>
             </div>
             <div className="space-y-4">
@@ -176,200 +116,29 @@ export default function JoinTrip() {
                   value={code}
                   onChange={(e) => {
                     setCode(e.target.value.toUpperCase());
-                    setTrip(null);
                     setError("");
                   }}
                   placeholder="ABC123"
                   className="text-center text-lg font-mono tracking-widest uppercase"
-                  onKeyDown={(e) => e.key === "Enter" && lookupTrip(code)}
+                  onKeyDown={(e) => e.key === "Enter" && joinTrip(code)}
                 />
               </div>
               {error && (
                 <p className="text-sm text-destructive text-center">{error}</p>
               )}
               <Button
-                onClick={() => lookupTrip(code)}
+                onClick={() => joinTrip(code)}
                 disabled={loading || !code.trim() || !user}
                 className="w-full rounded-xl h-12"
               >
                 {loading ? (
                   <Loader2 className="w-5 h-5 animate-spin" />
                 ) : (
-                  "Find Trip"
+                  "Join Trip"
                 )}
               </Button>
             </div>
           </>
-        )}
-
-        {step === "claim" && trip && (
-          <div className="space-y-6">
-            <div className="text-center">
-              <h2 className="text-2xl font-bold text-foreground">{trip.name}</h2>
-              {trip.destination && (
-                <p className="text-muted-foreground">{trip.destination}</p>
-              )}
-            </div>
-
-            {pending.length > 0 ? (
-              <>
-                <div>
-                  <p className="text-sm font-medium text-foreground mb-1">
-                    Are you one of these people?
-                  </p>
-                  <p className="text-xs text-muted-foreground mb-3">
-                    Tap your name to claim your spot and create your profile.
-                  </p>
-                  <div className="space-y-2">
-                    {pending.map((m) => (
-                      <button
-                        key={m.id}
-                        onClick={() => claimMember(m)}
-                        disabled={loading}
-                        className="w-full flex items-center gap-3 p-3 rounded-xl bg-card border-2 border-border hover:border-primary transition-colors disabled:opacity-50 text-left"
-                      >
-                        <div className="w-10 h-10 rounded-full border-2 border-dashed border-primary/40 flex items-center justify-center text-primary">
-                          <UserPlus className="w-5 h-5" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="font-medium text-foreground">{m.user_name}</p>
-                          {m.user_email && (
-                            <p className="text-xs text-muted-foreground truncate">
-                              {m.user_email}
-                            </p>
-                          )}
-                        </div>
-                        {m.status === "invited" && (
-                          <span className="text-xs text-accent bg-accent/10 px-2 py-1 rounded-full">
-                            Approved
-                          </span>
-                        )}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="relative">
-                  <div className="absolute inset-0 flex items-center">
-                    <div className="w-full border-t border-border" />
-                  </div>
-                  <div className="relative flex justify-center">
-                    <span className="bg-background px-3 text-xs text-muted-foreground">
-                      or match by name / email
-                    </span>
-                  </div>
-                </div>
-
-                <div className="space-y-3">
-                  <div>
-                    <Label htmlFor="mname">Your name</Label>
-                    <Input
-                      id="mname"
-                      value={matchName}
-                      onChange={(e) => setMatchName(e.target.value)}
-                      placeholder="Enter your name"
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="memail">Your email (optional)</Label>
-                    <Input
-                      id="memail"
-                      value={matchEmail}
-                      onChange={(e) => setMatchEmail(e.target.value)}
-                      placeholder="Enter your email"
-                    />
-                  </div>
-                  {error && (
-                    <p className="text-sm text-destructive text-center">{error}</p>
-                  )}
-                  <Button
-                    onClick={handleMatch}
-                    disabled={loading || !matchName.trim()}
-                    variant="outline"
-                    className="w-full rounded-xl"
-                  >
-                    {loading ? (
-                      <Loader2 className="w-5 h-5 animate-spin" />
-                    ) : (
-                      <Search className="w-4 h-4" />
-                    )}{" "}
-                    Match &amp; Claim
-                  </Button>
-                </div>
-
-                <div className="text-center">
-                  <button
-                    onClick={requestToJoin}
-                    disabled={loading}
-                    className="text-sm text-muted-foreground underline hover:text-foreground"
-                  >
-                    None of these — request to join
-                  </button>
-                </div>
-              </>
-            ) : (
-              <div className="space-y-4">
-                <div className="p-4 rounded-xl bg-secondary/50 border border-border text-center">
-                  <Mail className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
-                  <p className="text-sm text-muted-foreground">
-                    No one has pre-added you to this trip yet.
-                  </p>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    You can request to join — an admin or co-admin will approve
-                    you.
-                  </p>
-                </div>
-                <div className="space-y-3">
-                  <div>
-                    <Label htmlFor="rname">Your name</Label>
-                    <Input
-                      id="rname"
-                      value={matchName}
-                      onChange={(e) => setMatchName(e.target.value)}
-                      placeholder="Enter your name"
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="remail">Your email (optional)</Label>
-                    <Input
-                      id="remail"
-                      value={matchEmail}
-                      onChange={(e) => setMatchEmail(e.target.value)}
-                      placeholder="Enter your email"
-                    />
-                  </div>
-                  {error && (
-                    <p className="text-sm text-destructive text-center">{error}</p>
-                  )}
-                  <Button
-                    onClick={requestToJoin}
-                    disabled={loading || !matchName.trim()}
-                    className="w-full rounded-xl h-12"
-                  >
-                    {loading ? (
-                      <Loader2 className="w-5 h-5 animate-spin" />
-                    ) : (
-                      "Request to Join"
-                    )}
-                  </Button>
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-
-        {step === "requested" && (
-          <div className="p-6 rounded-xl bg-accent/5 border border-accent/20 text-center">
-            <Mail className="w-10 h-10 text-accent mx-auto mb-2" />
-            <p className="font-bold text-foreground">Request sent!</p>
-            <p className="text-sm text-muted-foreground mt-1">
-              An admin or co-admin will review your request. You'll be able to
-              join once approved.
-            </p>
-            <Button onClick={() => navigate("/")} variant="outline" className="mt-4">
-              Back Home
-            </Button>
-          </div>
         )}
 
         {step === "joined" && (

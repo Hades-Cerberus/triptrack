@@ -4,10 +4,7 @@ import {
   Shield,
   UserPlus,
   Trash2,
-  Check,
-  X,
   Loader2,
-  Mail,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,7 +15,6 @@ import MemberMenu from "@/components/trips/MemberMenu";
 import MemberAvatar from "@/components/trips/MemberAvatar";
 
 export default function MemberManager({ tripId, members, currentMember, onChanged, onOptimisticMembers }) {
-  const [joinRequests, setJoinRequests] = useState([]);
   const [newName, setNewName] = useState("");
   const [newEmail, setNewEmail] = useState("");
   const [adding, setAdding] = useState(false);
@@ -29,19 +25,6 @@ export default function MemberManager({ tripId, members, currentMember, onChange
   const canManage = role === "admin" || role === "co_admin";
   const canPromote = role === "admin";
 
-  const loadRequests = async () => {
-    try {
-      const reqs = await base44.entities.JoinRequest.filter({ trip_id: tripId });
-      setJoinRequests(reqs);
-    } catch (e) {
-      console.error(e);
-    }
-  };
-
-  useEffect(() => {
-    if (canManage) loadRequests();
-  }, [tripId, canManage, members.length]);
-
   const handleAdd = async () => {
     if (!newName.trim()) return;
     const tempMember = {
@@ -50,7 +33,7 @@ export default function MemberManager({ tripId, members, currentMember, onChange
       user_name: newName.trim(),
       user_email: newEmail.trim() || undefined,
       role: "member",
-      status: "pending",
+      status: "invited",
     };
     onOptimisticMembers?.((prev) => [...prev, tempMember]);
     setNewName("");
@@ -62,7 +45,7 @@ export default function MemberManager({ tripId, members, currentMember, onChange
         user_name: tempMember.user_name,
         user_email: tempMember.user_email || undefined,
         role: "member",
-        status: "pending",
+        status: "invited",
       });
       onChanged();
     } catch (e) {
@@ -96,69 +79,12 @@ export default function MemberManager({ tripId, members, currentMember, onChange
     setBusyId(null);
   };
 
-  const handleApprove = async (req) => {
-    const prevRequests = joinRequests;
-    const tempMember = {
-      id: `temp_${Date.now()}`,
-      trip_id: tripId,
-      user_name: req.name,
-      user_email: req.email || undefined,
-      role: "member",
-      status: "invited",
-    };
-    setJoinRequests((prev) => prev.filter((r) => r.id !== req.id));
-    onOptimisticMembers?.((prev) => [...prev, tempMember]);
-    setBusyId(req.id);
-    try {
-      await base44.entities.TripMember.create({
-        trip_id: tripId,
-        user_name: req.name,
-        user_email: req.email || undefined,
-        role: "member",
-        status: "invited",
-      });
-      await base44.entities.JoinRequest.update(req.id, { status: "approved" });
-      loadRequests();
-      onChanged();
-    } catch (e) {
-      console.error(e);
-      setJoinRequests(prevRequests);
-      onOptimisticMembers?.((prev) => prev.filter((x) => x.id !== tempMember.id));
-      toast({
-        title: "Could not approve request",
-        description: "Please try again.",
-        variant: "destructive",
-      });
-    }
-    setBusyId(null);
-  };
-
-  const handleReject = async (req) => {
-    const prevRequests = joinRequests;
-    setJoinRequests((prev) => prev.filter((r) => r.id !== req.id));
-    setBusyId(req.id);
-    try {
-      await base44.entities.JoinRequest.update(req.id, { status: "rejected" });
-      loadRequests();
-    } catch (e) {
-      console.error(e);
-      setJoinRequests(prevRequests);
-      toast({
-        title: "Could not reject request",
-        description: "Please try again.",
-        variant: "destructive",
-      });
-    }
-    setBusyId(null);
-  };
-
   if (!canManage) {
     return <MemberList members={members} />;
   }
 
   const pending = members.filter((m) => m.status === "pending" || m.status === "invited");
   const claimed = members.filter((m) => !m.status || m.status === "claimed");
-  const openRequests = joinRequests.filter((r) => r.status === "requested");
 
   return (
     <div className="space-y-5">
@@ -169,8 +95,8 @@ export default function MemberManager({ tripId, members, currentMember, onChange
           Pre-add a member
         </div>
         <p className="text-xs text-muted-foreground">
-          Add people before they register. They'll claim their spot when they
-          join with the trip code.
+          Add people to the trip. They'll appear as invited until they join
+          with the trip code.
         </p>
         <div className="flex flex-col sm:flex-row gap-2">
           <Input
@@ -193,56 +119,10 @@ export default function MemberManager({ tripId, members, currentMember, onChange
         </div>
       </div>
 
-      {/* Join requests */}
-      {openRequests.length > 0 && (
-        <div className="space-y-2">
-          <p className="text-sm font-medium text-foreground flex items-center gap-2">
-            <Mail className="w-4 h-4 text-primary" />
-            Join requests ({openRequests.length})
-          </p>
-          {openRequests.map((r) => (
-            <div
-              key={r.id}
-              className="flex items-center gap-3 p-3 rounded-xl bg-accent/5 border border-accent/20"
-            >
-              <div className="w-9 h-9 rounded-full bg-accent/20 flex items-center justify-center text-accent font-bold text-sm">
-                {(r.name || "?").charAt(0).toUpperCase()}
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="font-medium text-foreground text-sm">{r.name}</p>
-                {r.email && (
-                  <p className="text-xs text-muted-foreground truncate">{r.email}</p>
-                )}
-              </div>
-              <button
-                onClick={() => handleApprove(r)}
-                disabled={busyId === r.id}
-                aria-label="Approve join request"
-                className="min-w-[44px] min-h-[44px] p-2 rounded-lg bg-green-100 text-green-700 hover:bg-green-200 disabled:opacity-50 flex items-center justify-center"
-              >
-                {busyId === r.id ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Check className="w-4 h-4" />
-                )}
-              </button>
-              <button
-                onClick={() => handleReject(r)}
-                disabled={busyId === r.id}
-                aria-label="Reject join request"
-                className="min-w-[44px] min-h-[44px] p-2 rounded-lg bg-red-100 text-red-700 hover:bg-red-200 disabled:opacity-50 flex items-center justify-center"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Pending / unclaimed */}
+      {/* Invited */}
       {pending.length > 0 && (
         <div className="space-y-2">
-          <p className="text-sm font-medium text-muted-foreground">Waiting to claim</p>
+          <p className="text-sm font-medium text-muted-foreground">Invited</p>
           {pending.map((m) => (
             <div
               key={m.id}
