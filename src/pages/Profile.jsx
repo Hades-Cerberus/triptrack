@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import LineArtFooter from "@/components/layout/LineArtFooter";
 import { Label } from "@/components/ui/label";
 import { base44 } from "@/api/base44Client";
 import { Image } from "@/components/ui/image";
@@ -271,6 +272,7 @@ export default function Profile() {
         currentAvatarUrl={avatarUrl}
         onSelect={(url) => setAvatarUrl(url)}
       />
+      <LineArtFooter />
     </div>
   );
 }

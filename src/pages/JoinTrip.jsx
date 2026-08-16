@@ -10,6 +10,7 @@ import {
   Search,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import LineArtFooter from "@/components/layout/LineArtFooter";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { base44 } from "@/api/base44Client";
@@ -375,6 +376,7 @@ export default function JoinTrip() {
           </div>
         )}
       </main>
+      <LineArtFooter />
     </div>
   );
 }

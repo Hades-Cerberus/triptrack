@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { base44 } from "@/api/base44Client";
 import ReceiptUpload from "@/components/expenses/ReceiptUpload";
 import MemberAvatar from "@/components/trips/MemberAvatar";
+import LineArtFooter from "@/components/layout/LineArtFooter";
 
 export default function AddExpense() {
   const { id } = useParams();
@@ -296,6 +297,7 @@ export default function AddExpense() {
           )}
         </Button>
       </main>
+      <LineArtFooter />
     </div>
   );
 }

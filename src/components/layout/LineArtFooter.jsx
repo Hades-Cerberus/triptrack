@@ -8,23 +8,15 @@ export default function LineArtFooter() {
   const url = PRESET_LINE_ART[dayOfYear % PRESET_LINE_ART.length];
 
   return (
-    <div className="w-full py-4 pointer-events-none select-none" aria-hidden>
-      <div
-        className="max-w-sm mx-auto h-24"
-        style={{
-          backgroundColor: "hsl(var(--primary))",
-          backgroundImage:
-            "linear-gradient(90deg, hsl(var(--primary)), hsl(var(--accent)))",
-          WebkitMaskImage: `url(${url})`,
-          WebkitMaskSize: "contain",
-          WebkitMaskRepeat: "no-repeat",
-          WebkitMaskPosition: "center",
-          maskImage: `url(${url})`,
-          maskSize: "contain",
-          maskRepeat: "no-repeat",
-          maskPosition: "center",
-          maskMode: "luminance",
-        }}
+    <div
+      className="w-full h-[33vh] pointer-events-none select-none overflow-hidden"
+      aria-hidden
+    >
+      <img
+        src={url}
+        alt=""
+        className="w-full h-full object-cover object-bottom"
+        style={{ mixBlendMode: "multiply" }}
       />
     </div>
   );
