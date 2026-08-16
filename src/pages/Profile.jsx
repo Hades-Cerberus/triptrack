@@ -7,6 +7,7 @@ import {
   Camera,
   LogOut,
   Check,
+  Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,6 +17,18 @@ import { base44 } from "@/api/base44Client";
 import { Image } from "@/components/ui/image";
 import AvatarPicker from "@/components/profile/AvatarPicker";
 import AvatarChoice from "@/components/profile/AvatarChoice";
+import ThemeToggle from "@/components/profile/ThemeToggle";
+import { useToast } from "@/components/ui/use-toast";
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogFooter,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogAction,
+  AlertDialogCancel,
+} from "@/components/ui/alert-dialog";
 
 export default function Profile() {
   const navigate = useNavigate();
@@ -30,6 +43,9 @@ export default function Profile() {
   const [uploading, setUploading] = useState(null);
   const [showAvatarPicker, setShowAvatarPicker] = useState(false);
   const [showAvatarChoice, setShowAvatarChoice] = useState(false);
+  const { toast } = useToast();
+  const [deleting, setDeleting] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
 
   const load = async () => {
     try {
@@ -102,6 +118,24 @@ export default function Profile() {
     window.location.href = "/";
   };
 
+  const handleDeleteAccount = async () => {
+    setDeleting(true);
+    try {
+      await base44.functions.invoke("deleteAccount", {});
+      await base44.auth.logout();
+      window.location.href = "/login";
+    } catch (e) {
+      console.error(e);
+      toast({
+        title: "Could not delete account",
+        description: "Please try again or contact support.",
+        variant: "destructive",
+      });
+      setDeleting(false);
+      setDeleteOpen(false);
+    }
+  };
+
   if (!user) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -114,11 +148,15 @@ export default function Profile() {
 
   return (
     <div className="min-h-screen bg-background pb-20">
-      <header className="sticky top-0 z-10 bg-background/80 backdrop-blur-md border-b border-border">
+      <header
+        className="sticky top-0 z-10 bg-background/80 backdrop-blur-md border-b border-border"
+        style={{ paddingTop: "env(safe-area-inset-top)" }}
+      >
         <div className="max-w-2xl mx-auto px-4 py-3 flex items-center gap-3">
           <button
             onClick={() => navigate("/")}
-            className="p-2 -ml-2 rounded-lg hover:bg-secondary"
+            aria-label="Back to home"
+            className="min-w-[44px] min-h-[44px] p-2 -ml-2 rounded-lg hover:bg-secondary flex items-center justify-center"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
@@ -137,6 +175,7 @@ export default function Profile() {
               <Button
                 size="sm"
                 variant="outline"
+                aria-label="Edit profile"
                 onClick={() => setEditing(true)}
               >
                 <Pencil className="w-4 h-4" /> Edit
@@ -144,7 +183,8 @@ export default function Profile() {
             )}
             <button
               onClick={handleLogout}
-              className="p-2 rounded-lg text-muted-foreground hover:bg-secondary"
+              aria-label="Log out"
+              className="min-w-[44px] min-h-[44px] p-2 rounded-lg text-muted-foreground hover:bg-secondary flex items-center justify-center"
             >
               <LogOut className="w-5 h-5" />
             </button>
@@ -258,7 +298,57 @@ export default function Profile() {
             )}
           </div>
         </div>
+
+        {/* Appearance */}
+        <div className="mt-6 space-y-2">
+          <Label>Appearance</Label>
+          <ThemeToggle />
+        </div>
+
+        {/* Danger zone */}
+        <div className="mt-8">
+          <Button
+            variant="destructive"
+            onClick={() => setDeleteOpen(true)}
+            className="w-full rounded-xl h-12"
+          >
+            <Trash2 className="w-4 h-4 mr-2" />
+            Delete Account
+          </Button>
+          <p className="text-xs text-muted-foreground text-center mt-2">
+            Permanently removes your trips, expenses, and memberships.
+          </p>
+        </div>
       </main>
+
+      <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete account?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This permanently deletes all of your trips, expenses, subgroups,
+              memberships, and join requests. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                handleDeleteAccount();
+              }}
+              disabled={deleting}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {deleting ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                "Delete everything"
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AvatarChoice
         open={showAvatarChoice}

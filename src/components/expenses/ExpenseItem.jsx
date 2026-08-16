@@ -10,6 +10,7 @@ export default function ExpenseItem({
   currencySymbol,
   subgroupName,
   onChanged,
+  onOptimisticUpdate,
 }) {
   const [showPay, setShowPay] = useState(false);
   const sym = currencySymbol || "$";
@@ -101,8 +102,8 @@ export default function ExpenseItem({
         {partial && (
           <button
             onClick={() => setShowPay(true)}
-            className="shrink-0 p-2 rounded-lg bg-primary/10 text-primary hover:bg-primary/20"
-            title="Record payment"
+            aria-label="Record payment"
+            className="shrink-0 min-w-[44px] min-h-[44px] p-2 rounded-lg bg-primary/10 text-primary hover:bg-primary/20 flex items-center justify-center"
           >
             <CreditCard className="w-4 h-4" />
           </button>
@@ -115,6 +116,7 @@ export default function ExpenseItem({
         expense={expense}
         currencySymbol={sym}
         onChanged={onChanged}
+        onOptimisticUpdate={onOptimisticUpdate}
       />
     </>
   );

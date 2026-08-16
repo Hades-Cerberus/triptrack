@@ -11,6 +11,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Loader2, Upload, Image as ImageIcon } from "lucide-react";
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from "@/components/ui/select";
 import { base44 } from "@/api/base44Client";
 import { Image } from "@/components/ui/image";
 
@@ -151,18 +158,18 @@ export default function EditTripDialog({ open, onClose, trip, onSaved }) {
           </div>
           <div>
             <Label htmlFor="edit-currency">Currency</Label>
-            <select
-              id="edit-currency"
-              value={form.currency}
-              onChange={(e) => handleCurrency(e.target.value)}
-              className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm"
-            >
-              {CURRENCIES.map((c) => (
-                <option key={c.code} value={c.code}>
-                  {c.code} ({c.symbol})
-                </option>
-              ))}
-            </select>
+            <Select value={form.currency} onValueChange={handleCurrency}>
+              <SelectTrigger id="edit-currency">
+                <SelectValue placeholder="Select currency" />
+              </SelectTrigger>
+              <SelectContent>
+                {CURRENCIES.map((c) => (
+                  <SelectItem key={c.code} value={c.code}>
+                    {c.code} ({c.symbol})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
           <div>
             <Label>Trip Background Photo</Label>

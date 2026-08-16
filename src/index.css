@@ -86,7 +86,25 @@
     @apply border-border outline-ring/50;
   }
 
+  html,
+  body {
+    overscroll-behavior: none;
+  }
+
   body {
     @apply bg-background text-foreground font-body;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  main {
+    overscroll-behavior: none;
+  }
+
+  button,
+  nav,
+  [role="tab"],
+  .select-none-ui {
+    user-select: none;
+    -webkit-user-select: none;
   }
 }

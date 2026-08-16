@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Loader2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { getAmountPaid, getAmountPending } from "@/lib/splitCalculator";
+import { useToast } from "@/components/ui/use-toast";
 
 export default function RecordPaymentDialog({
   open,
@@ -19,9 +20,11 @@ export default function RecordPaymentDialog({
   expense,
   currencySymbol,
   onChanged,
+  onOptimisticUpdate,
 }) {
   const [pay, setPay] = useState("");
   const [saving, setSaving] = useState(false);
+  const { toast } = useToast();
   const sym = currencySymbol || "$";
 
   const total = expense?.amount || 0;
@@ -35,18 +38,26 @@ export default function RecordPaymentDialog({
     const newPending = Math.max(0, total - newPaid);
     const newStatus =
       newPending < 0.01 ? "paid" : newPaid > 0 ? "partial" : "pending";
+    const patch = {
+      amount_paid: newPaid,
+      amount_pending: newPending,
+      payment_status: newStatus,
+    };
+    onOptimisticUpdate?.(expense.id, patch);
+    setPay("");
+    onClose();
     setSaving(true);
     try {
-      await base44.entities.Expense.update(expense.id, {
-        amount_paid: newPaid,
-        amount_pending: newPending,
-        payment_status: newStatus,
-      });
-      setPay("");
+      await base44.entities.Expense.update(expense.id, patch);
       onChanged();
-      onClose();
     } catch (e) {
       console.error(e);
+      toast({
+        title: "Payment not saved",
+        description: "Reverting to the previous balance.",
+        variant: "destructive",
+      });
+      onChanged();
     }
     setSaving(false);
   };

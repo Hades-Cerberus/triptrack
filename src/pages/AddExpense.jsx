@@ -8,6 +8,7 @@ import { base44 } from "@/api/base44Client";
 import ReceiptUpload from "@/components/expenses/ReceiptUpload";
 import MemberAvatar from "@/components/trips/MemberAvatar";
 import LineArtFooter from "@/components/layout/LineArtFooter";
+import { useToast } from "@/components/ui/use-toast";
 
 export default function AddExpense() {
   const { id } = useParams();
@@ -28,6 +29,7 @@ export default function AddExpense() {
   });
   const [splitBetween, setSplitBetween] = useState([]);
   const [saving, setSaving] = useState(false);
+  const { toast } = useToast();
 
   useEffect(() => {
     (async () => {
@@ -105,6 +107,11 @@ export default function AddExpense() {
       navigate(`/trip/${id}`);
     } catch (e) {
       console.error(e);
+      toast({
+        title: "Could not save expense",
+        description: "Something went wrong. Please try again.",
+        variant: "destructive",
+      });
     }
     setSaving(false);
   };
@@ -113,11 +120,15 @@ export default function AddExpense() {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-10 bg-background/80 backdrop-blur-md border-b border-border">
+      <header
+        className="sticky top-0 z-10 bg-background/80 backdrop-blur-md border-b border-border"
+        style={{ paddingTop: "env(safe-area-inset-top)" }}
+      >
         <div className="max-w-2xl mx-auto px-4 py-3 flex items-center gap-3">
           <button
             onClick={() => navigate(`/trip/${id}`)}
-            className="p-2 -ml-2 rounded-lg hover:bg-secondary"
+            aria-label="Cancel and go back"
+            className="min-w-[44px] min-h-[44px] p-2 -ml-2 rounded-lg hover:bg-secondary flex items-center justify-center"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
@@ -125,7 +136,7 @@ export default function AddExpense() {
         </div>
       </header>
 
-      <main className="max-w-2xl mx-auto px-4 py-6 space-y-5">
+      <main className="max-w-2xl mx-auto px-4 py-6 pb-20 space-y-5">
         {/* Amount */}
         <div className="text-center py-4">
           <Label className="text-muted-foreground text-sm">Amount</Label>

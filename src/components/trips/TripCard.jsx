@@ -77,7 +77,7 @@ export default function TripCard({
         <div className="absolute top-2 right-2 z-10" onClick={(e) => e.stopPropagation()}>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button className="p-1.5 rounded-lg bg-black/30 text-white hover:bg-black/50 backdrop-blur-sm">
+              <button aria-label="Trip options" className="min-w-[44px] min-h-[44px] p-1.5 rounded-lg bg-black/30 text-white hover:bg-black/50 backdrop-blur-sm flex items-center justify-center">
                 <MoreVertical className="w-4 h-4" />
               </button>
             </DropdownMenuTrigger>

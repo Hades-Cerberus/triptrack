@@ -10,6 +10,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from "@/components/ui/select";
 import { base44 } from "@/api/base44Client";
 
 const CURRENCIES = [
@@ -134,18 +141,18 @@ export default function CreateTripDialog({ open, onClose, onCreated, user }) {
           </div>
           <div>
             <Label htmlFor="trip-currency">Currency</Label>
-            <select
-              id="trip-currency"
-              value={form.currency}
-              onChange={(e) => handleCurrency(e.target.value)}
-              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-            >
-              {CURRENCIES.map((c) => (
-                <option key={c.code} value={c.code}>
-                  {c.code} ({c.symbol})
-                </option>
-              ))}
-            </select>
+            <Select value={form.currency} onValueChange={handleCurrency}>
+              <SelectTrigger id="trip-currency" className="h-10">
+                <SelectValue placeholder="Select currency" />
+              </SelectTrigger>
+              <SelectContent>
+                {CURRENCIES.map((c) => (
+                  <SelectItem key={c.code} value={c.code}>
+                    {c.code} ({c.symbol})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
         </div>
         <DialogFooter>

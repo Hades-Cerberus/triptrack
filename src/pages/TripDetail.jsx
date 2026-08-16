@@ -11,6 +11,7 @@ import {
   Settings,
   MapPin,
   Calendar,
+  Loader2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { base44 } from "@/api/base44Client";
@@ -34,6 +35,7 @@ import {
 import LineArtFooter from "@/components/layout/LineArtFooter";
 import PalettePicker from "@/components/trips/PalettePicker";
 import { getPaletteStyle } from "@/lib/tripPalettes";
+import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 
 const TABS = [
   { id: "expenses", label: "Expenses", icon: Tag },
@@ -79,10 +81,19 @@ export default function TripDetail() {
     loadData();
   }, [loadData]);
 
+  const { pull, refreshing, onTouchStart, onTouchMove, onTouchEnd } =
+    usePullToRefresh(loadData);
+
   const isAdmin = currentMember?.role === "admin";
   const canManage =
     currentMember?.role === "admin" || currentMember?.role === "co_admin";
   const sym = trip?.currency_symbol || "$";
+
+  const updateExpenseOptimistic = (expId, patch) => {
+    setExpenses((prev) =>
+      prev.map((e) => (e.id === expId ? { ...e, ...patch } : e))
+    );
+  };
 
   const handleMethodChange = async (method) => {
     if (!canManage) return;
@@ -139,7 +150,22 @@ export default function TripDetail() {
   }
 
   return (
-    <div className="min-h-screen bg-background pb-20 relative" style={getPaletteStyle(trip?.theme_palette)}>
+    <div
+      className="min-h-screen bg-background pb-20 relative"
+      style={getPaletteStyle(trip?.theme_palette)}
+      onTouchStart={onTouchStart}
+      onTouchMove={onTouchMove}
+      onTouchEnd={onTouchEnd}
+    >
+      {/* Pull-to-refresh indicator */}
+      <div
+        className="flex items-center justify-center overflow-hidden relative z-10"
+        style={{ height: refreshing ? 48 : pull }}
+      >
+        {(refreshing || pull > 10) && (
+          <Loader2 className="w-5 h-5 text-primary animate-spin" />
+        )}
+      </div>
       {/* Embedded trip background */}
       {trip.background_image_url && (
         <div className="fixed inset-0 z-0 pointer-events-none">
@@ -153,11 +179,15 @@ export default function TripDetail() {
         </div>
       )}
       {/* Header */}
-      <header className="sticky top-0 z-10 bg-background/80 backdrop-blur-md border-b border-border">
+      <header
+        className="sticky top-0 z-10 bg-background/80 backdrop-blur-md border-b border-border"
+        style={{ paddingTop: "env(safe-area-inset-top)" }}
+      >
         <div className="max-w-2xl mx-auto px-4 py-3 flex items-center gap-3">
           <button
             onClick={() => navigate("/")}
-            className="p-2 -ml-2 rounded-lg hover:bg-secondary"
+            aria-label="Back to home"
+            className="min-w-[44px] min-h-[44px] p-2 -ml-2 rounded-lg hover:bg-secondary flex items-center justify-center"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
@@ -172,13 +202,15 @@ export default function TripDetail() {
           </div>
           <button
             onClick={handleShare}
-            className="p-2 rounded-lg text-muted-foreground hover:bg-secondary"
+            aria-label="Share trip"
+            className="min-w-[44px] min-h-[44px] p-2 rounded-lg text-muted-foreground hover:bg-secondary flex items-center justify-center"
           >
             <Share2 className="w-5 h-5" />
           </button>
           <button
             onClick={() => setShowExport(true)}
-            className="p-2 rounded-lg text-muted-foreground hover:bg-secondary"
+            aria-label="Export trip report"
+            className="min-w-[44px] min-h-[44px] p-2 rounded-lg text-muted-foreground hover:bg-secondary flex items-center justify-center"
           >
             <Download className="w-5 h-5" />
           </button>
@@ -276,6 +308,7 @@ export default function TripDetail() {
                         currencySymbol={sym}
                         subgroupName={getSubgroupName(e.subgroup_id)}
                         onChanged={loadData}
+                        onOptimisticUpdate={updateExpenseOptimistic}
                       />
                     ))}
                 </div>
@@ -324,7 +357,7 @@ export default function TripDetail() {
                 <code className="flex-1 px-3 py-2 bg-card rounded-lg font-mono font-bold text-primary text-lg tracking-widest text-center border border-border">
                   {trip.invite_code}
                 </code>
-                <Button variant="outline" size="sm" onClick={() => setShowShare(true)}>
+                <Button variant="outline" size="sm" aria-label="Share invite code" onClick={() => setShowShare(true)}>
                   <Share2 className="w-4 h-4" />
                 </Button>
               </div>
@@ -334,6 +367,7 @@ export default function TripDetail() {
               members={members}
               currentMember={currentMember}
               onChanged={loadData}
+              onOptimisticMembers={setMembers}
             />
           </div>
         )}
@@ -355,7 +389,9 @@ export default function TripDetail() {
       {/* Floating add button */}
       <button
         onClick={() => navigate(`/trip/${id}/add`)}
-        className="fixed bottom-6 right-6 w-14 h-14 rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30 flex items-center justify-center hover:scale-105 transition-transform"
+        aria-label="Add expense"
+        className="fixed right-6 w-14 h-14 rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30 flex items-center justify-center hover:scale-105 transition-transform"
+        style={{ bottom: "calc(env(safe-area-inset-bottom) + 5.5rem)" }}
       >
         <Plus className="w-6 h-6" />
       </button>

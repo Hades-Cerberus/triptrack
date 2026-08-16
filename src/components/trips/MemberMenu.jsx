@@ -153,7 +153,8 @@ export default function MemberMenu({ member, currentMember, members, tripId, onC
           <button
             onClick={(e) => e.stopPropagation()}
             disabled={busy}
-            className="p-1.5 rounded-lg text-muted-foreground hover:bg-secondary disabled:opacity-50"
+            aria-label="Member options"
+            className="min-w-[44px] min-h-[44px] p-1.5 rounded-lg text-muted-foreground hover:bg-secondary disabled:opacity-50 flex items-center justify-center"
           >
             {busy ? (
               <Loader2 className="w-4 h-4 animate-spin" />

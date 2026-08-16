@@ -12,16 +12,18 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { base44 } from "@/api/base44Client";
+import { useToast } from "@/components/ui/use-toast";
 import MemberList from "@/components/trips/MemberList";
 import MemberMenu from "@/components/trips/MemberMenu";
 import MemberAvatar from "@/components/trips/MemberAvatar";
 
-export default function MemberManager({ tripId, members, currentMember, onChanged }) {
+export default function MemberManager({ tripId, members, currentMember, onChanged, onOptimisticMembers }) {
   const [joinRequests, setJoinRequests] = useState([]);
   const [newName, setNewName] = useState("");
   const [newEmail, setNewEmail] = useState("");
   const [adding, setAdding] = useState(false);
   const [busyId, setBusyId] = useState(null);
+  const { toast } = useToast();
 
   const role = currentMember?.role;
   const canManage = role === "admin" || role === "co_admin";
@@ -42,36 +44,70 @@ export default function MemberManager({ tripId, members, currentMember, onChange
 
   const handleAdd = async () => {
     if (!newName.trim()) return;
+    const tempMember = {
+      id: `temp_${Date.now()}`,
+      trip_id: tripId,
+      user_name: newName.trim(),
+      user_email: newEmail.trim() || undefined,
+      role: "member",
+      status: "pending",
+    };
+    onOptimisticMembers?.((prev) => [...prev, tempMember]);
+    setNewName("");
+    setNewEmail("");
     setAdding(true);
     try {
       await base44.entities.TripMember.create({
         trip_id: tripId,
-        user_name: newName.trim(),
-        user_email: newEmail.trim() || undefined,
+        user_name: tempMember.user_name,
+        user_email: tempMember.user_email || undefined,
         role: "member",
         status: "pending",
       });
-      setNewName("");
-      setNewEmail("");
       onChanged();
     } catch (e) {
       console.error(e);
+      onOptimisticMembers?.((prev) => prev.filter((m) => m.id !== tempMember.id));
+      toast({
+        title: "Could not add member",
+        description: "Please try again.",
+        variant: "destructive",
+      });
     }
     setAdding(false);
   };
 
   const handleRemove = async (m) => {
+    const prevMembers = members;
+    onOptimisticMembers?.((prev) => prev.filter((x) => x.id !== m.id));
     setBusyId(m.id);
     try {
       await base44.entities.TripMember.delete(m.id);
       onChanged();
     } catch (e) {
       console.error(e);
+      onOptimisticMembers?.(() => prevMembers);
+      toast({
+        title: "Could not remove member",
+        description: "Please try again.",
+        variant: "destructive",
+      });
     }
     setBusyId(null);
   };
 
   const handleApprove = async (req) => {
+    const prevRequests = joinRequests;
+    const tempMember = {
+      id: `temp_${Date.now()}`,
+      trip_id: tripId,
+      user_name: req.name,
+      user_email: req.email || undefined,
+      role: "member",
+      status: "invited",
+    };
+    setJoinRequests((prev) => prev.filter((r) => r.id !== req.id));
+    onOptimisticMembers?.((prev) => [...prev, tempMember]);
     setBusyId(req.id);
     try {
       await base44.entities.TripMember.create({
@@ -86,17 +122,32 @@ export default function MemberManager({ tripId, members, currentMember, onChange
       onChanged();
     } catch (e) {
       console.error(e);
+      setJoinRequests(prevRequests);
+      onOptimisticMembers?.((prev) => prev.filter((x) => x.id !== tempMember.id));
+      toast({
+        title: "Could not approve request",
+        description: "Please try again.",
+        variant: "destructive",
+      });
     }
     setBusyId(null);
   };
 
   const handleReject = async (req) => {
+    const prevRequests = joinRequests;
+    setJoinRequests((prev) => prev.filter((r) => r.id !== req.id));
     setBusyId(req.id);
     try {
       await base44.entities.JoinRequest.update(req.id, { status: "rejected" });
       loadRequests();
     } catch (e) {
       console.error(e);
+      setJoinRequests(prevRequests);
+      toast({
+        title: "Could not reject request",
+        description: "Please try again.",
+        variant: "destructive",
+      });
     }
     setBusyId(null);
   };
@@ -166,8 +217,8 @@ export default function MemberManager({ tripId, members, currentMember, onChange
               <button
                 onClick={() => handleApprove(r)}
                 disabled={busyId === r.id}
-                className="p-2 rounded-lg bg-green-100 text-green-700 hover:bg-green-200 disabled:opacity-50"
-                title="Approve"
+                aria-label="Approve join request"
+                className="min-w-[44px] min-h-[44px] p-2 rounded-lg bg-green-100 text-green-700 hover:bg-green-200 disabled:opacity-50 flex items-center justify-center"
               >
                 {busyId === r.id ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -178,8 +229,8 @@ export default function MemberManager({ tripId, members, currentMember, onChange
               <button
                 onClick={() => handleReject(r)}
                 disabled={busyId === r.id}
-                className="p-2 rounded-lg bg-red-100 text-red-700 hover:bg-red-200 disabled:opacity-50"
-                title="Reject"
+                aria-label="Reject join request"
+                className="min-w-[44px] min-h-[44px] p-2 rounded-lg bg-red-100 text-red-700 hover:bg-red-200 disabled:opacity-50 flex items-center justify-center"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -214,8 +265,8 @@ export default function MemberManager({ tripId, members, currentMember, onChange
               <button
                 onClick={() => handleRemove(m)}
                 disabled={busyId === m.id}
-                className="p-2 rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
-                title="Remove"
+                aria-label="Remove member"
+                className="min-w-[44px] min-h-[44px] p-2 rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:opacity-50 flex items-center justify-center"
               >
                 {busyId === m.id ? (
                   <Loader2 className="w-4 h-4 animate-spin" />

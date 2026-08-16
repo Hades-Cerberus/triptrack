@@ -17,7 +17,8 @@ export default function PalettePicker({ trip, onChange }) {
             <button
               key={key}
               onClick={() => onChange(key)}
-              className={`flex items-center gap-2 px-3 py-2 rounded-lg border transition ${
+              aria-label={`Set trip theme to ${p.label}`}
+              className={`flex items-center gap-2 px-3 py-2 min-h-[44px] rounded-lg border transition ${
                 active
                   ? "border-primary ring-1 ring-primary bg-card"
                   : "border-border bg-card hover:bg-secondary"

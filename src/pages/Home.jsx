@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
-import { Plus, Plane, LogOut, Compass } from "lucide-react";
+import { Plus, Plane, LogOut, Compass, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { base44 } from "@/api/base44Client";
 import { Image } from "@/components/ui/image";
@@ -8,6 +8,7 @@ import TripCard from "@/components/trips/TripCard";
 import CreateTripDialog from "@/components/trips/CreateTripDialog";
 import EditTripDialog from "@/components/trips/EditTripDialog";
 import LineArtFooter from "@/components/layout/LineArtFooter";
+import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 
 export default function Home() {
   const [user, setUser] = useState(null);
@@ -44,6 +45,9 @@ export default function Home() {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  const { pull, refreshing, onTouchStart, onTouchMove, onTouchEnd } =
+    usePullToRefresh(loadData);
 
   const getMemberCount = (tripId) =>
     memberships.filter((m) => m.trip_id === tripId).length;
@@ -103,9 +107,26 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div
+      className="min-h-screen bg-background"
+      onTouchStart={onTouchStart}
+      onTouchMove={onTouchMove}
+      onTouchEnd={onTouchEnd}
+    >
+      {/* Pull-to-refresh indicator */}
+      <div
+        className="flex items-center justify-center overflow-hidden"
+        style={{ height: refreshing ? 48 : pull }}
+      >
+        {(refreshing || pull > 10) && (
+          <Loader2 className="w-5 h-5 text-primary animate-spin" />
+        )}
+      </div>
       {/* Header */}
-      <header className="sticky top-0 z-10 bg-background/80 backdrop-blur-md border-b border-border">
+      <header
+        className="sticky top-0 z-10 bg-background/80 backdrop-blur-md border-b border-border"
+        style={{ paddingTop: "env(safe-area-inset-top)" }}
+      >
         <div className="max-w-2xl mx-auto px-4 py-3 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-primary to-accent flex items-center justify-center">
@@ -119,7 +140,8 @@ export default function Home() {
           <div className="flex items-center gap-2">
             <Link
               to="/profile"
-              className="w-9 h-9 rounded-full overflow-hidden bg-gradient-to-br from-primary to-accent flex items-center justify-center text-white font-bold text-sm"
+              aria-label="Profile"
+              className="w-11 h-11 rounded-full overflow-hidden bg-gradient-to-br from-primary to-accent flex items-center justify-center text-white font-bold text-sm"
             >
               {user?.avatar_url ? (
                 <Image
@@ -136,7 +158,8 @@ export default function Home() {
             </Link>
             <button
               onClick={handleLogout}
-              className="p-2 rounded-lg text-muted-foreground hover:bg-secondary"
+              aria-label="Log out"
+              className="min-w-[44px] min-h-[44px] p-2 rounded-lg text-muted-foreground hover:bg-secondary flex items-center justify-center"
             >
               <LogOut className="w-5 h-5" />
             </button>
@@ -144,7 +167,7 @@ export default function Home() {
         </div>
       </header>
 
-      <main className="max-w-2xl mx-auto px-4 py-6">
+      <main className="max-w-2xl mx-auto px-4 py-6 pb-20">
         {/* Hero */}
         <div className="mb-6 rounded-2xl bg-gradient-to-br from-primary to-accent p-6 text-white">
           <Plane className="w-8 h-8 mb-2 opacity-80" />
