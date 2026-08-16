@@ -15,8 +15,7 @@ export default function LineArtFooter() {
       <img
         src={url}
         alt=""
-        className="w-full h-full object-cover object-bottom"
-        style={{ mixBlendMode: "multiply" }}
+        className="w-[110%] h-full object-cover object-bottom -ml-[5%] mix-blend-multiply dark:invert dark:mix-blend-screen"
       />
     </div>
   );
