@@ -55,6 +55,18 @@
     "background_image_url": {
       "type": "string",
       "title": "Background Image URL"
+    },
+    "theme_palette": {
+      "type": "string",
+      "enum": [
+        "mint",
+        "sunset",
+        "ocean",
+        "coral",
+        "lavender"
+      ],
+      "default": "mint",
+      "title": "Theme Palette"
     }
   },
   "required": [

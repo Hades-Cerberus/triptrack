@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { motion } from "framer-motion";
 import { MapPin, Users, MoreVertical, Pencil, Trash2, LogOut } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import {
@@ -32,9 +33,12 @@ export default function TripCard({
   };
 
   return (
-    <div
+    <motion.div
       onClick={() => navigate(`/trip/${trip.id}`)}
-      className="relative block rounded-2xl overflow-hidden bg-card border border-border shadow-sm hover:shadow-md transition-shadow cursor-pointer"
+      className="relative block rounded-2xl overflow-hidden bg-card border border-border shadow-sm cursor-pointer"
+      whileHover={{ y: -3 }}
+      whileTap={{ scale: 0.97 }}
+      transition={{ type: "spring", stiffness: 400, damping: 22 }}
     >
       <div className="h-28 bg-gradient-to-br from-primary to-accent relative">
         {trip.cover_image_url && (
@@ -111,6 +115,6 @@ export default function TripCard({
           </DropdownMenu>
         </div>
       )}
-    </div>
+    </motion.div>
   );
 }

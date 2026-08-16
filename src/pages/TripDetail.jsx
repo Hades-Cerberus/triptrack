@@ -31,6 +31,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import LineArtFooter from "@/components/layout/LineArtFooter";
+import PalettePicker from "@/components/trips/PalettePicker";
+import { getPaletteStyle } from "@/lib/tripPalettes";
 
 const TABS = [
   { id: "expenses", label: "Expenses", icon: Tag },
@@ -91,6 +94,15 @@ export default function TripDetail() {
     }
   };
 
+  const handlePaletteChange = async (palette) => {
+    try {
+      const updated = await base44.entities.Trip.update(trip.id, { theme_palette: palette });
+      setTrip(updated);
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
   const handleShare = async () => {
     const url = `${window.location.origin}/join?code=${trip.invite_code}`;
     try {
@@ -127,7 +139,7 @@ export default function TripDetail() {
   }
 
   return (
-    <div className="min-h-screen bg-background pb-20 relative">
+    <div className="min-h-screen bg-background pb-20 relative" style={getPaletteStyle(trip?.theme_palette)}>
       {/* Embedded trip background */}
       {trip.background_image_url && (
         <div className="fixed inset-0 z-0 pointer-events-none">
@@ -303,6 +315,7 @@ export default function TripDetail() {
 
         {tab === "members" && (
           <div className="space-y-4">
+            <PalettePicker trip={trip} onChange={handlePaletteChange} />
             <div className="p-4 rounded-xl bg-secondary/50 border border-border">
               <p className="text-sm text-muted-foreground">
                 Share this invite code with friends so they can join:
@@ -336,6 +349,8 @@ export default function TripDetail() {
           />
         )}
       </main>
+
+      <LineArtFooter />
 
       {/* Floating add button */}
       <button

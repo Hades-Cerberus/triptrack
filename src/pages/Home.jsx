@@ -7,6 +7,7 @@ import { Image } from "@/components/ui/image";
 import TripCard from "@/components/trips/TripCard";
 import CreateTripDialog from "@/components/trips/CreateTripDialog";
 import EditTripDialog from "@/components/trips/EditTripDialog";
+import LineArtFooter from "@/components/layout/LineArtFooter";
 
 export default function Home() {
   const [user, setUser] = useState(null);
@@ -222,6 +223,8 @@ export default function Home() {
           loadData();
         }}
       />
+
+      <LineArtFooter />
     </div>
   );
 }
