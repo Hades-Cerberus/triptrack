@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { ArrowLeft, Loader2, RefreshCw, Plus, Check, X } from "lucide-react";
+import { ArrowLeft, Loader2, RefreshCw, Plus, Check, X, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -10,6 +10,17 @@ import MemberAvatar from "@/components/trips/MemberAvatar";
 import LineArtFooter from "@/components/layout/LineArtFooter";
 import { useToast } from "@/components/ui/use-toast";
 import { useExpenseSync } from "@/hooks/useExpenseSync";
+import {
+  AlertDialog,
+  AlertDialogTrigger,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogAction,
+  AlertDialogCancel,
+} from "@/components/ui/alert-dialog";
 import {
   Select,
   SelectTrigger,
@@ -53,6 +64,8 @@ export default function AddExpense() {
   const [converting, setConverting] = useState(false);
   const [convertedAmount, setConvertedAmount] = useState(null);
   const [convertedTax, setConvertedTax] = useState(null);
+  const [existing, setExisting] = useState(null);
+  const [deleting, setDeleting] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -87,6 +100,7 @@ export default function AddExpense() {
             localCurrency: exp.original_currency || t.currency || "USD",
           });
           setSplitBetween(exp.split_between || []);
+          setExisting(exp);
           if (exp.original_currency && exp.original_currency !== t.currency) {
             setConvertedAmount(exp.amount);
           }
@@ -218,8 +232,16 @@ export default function AddExpense() {
         split_between: splitBetween,
       };
       if (isEdit) {
-        const prev = await base44.entities.Expense.get(expenseId);
-        await updateExpense(expenseId, payload, prev);
+        if (isOwnerEdit) {
+          const prev = await base44.entities.Expense.get(expenseId);
+          await updateExpense(expenseId, payload, prev);
+        } else {
+          const res = await base44.functions.invoke("updateExpense", {
+            expense_id: expenseId,
+            payload,
+          });
+          if (res.status >= 400) throw new Error(res.data?.error || "Failed to update");
+        }
         navigate(`/trip/${id}`);
       } else {
         const fullPayload = {
@@ -251,6 +273,26 @@ export default function AddExpense() {
   const sym = getCurrency(form.localCurrency).symbol || "$";
   const tripSym = trip?.currency_symbol || "$";
   const isForeign = trip && form.localCurrency !== trip.currency;
+  const currentMember = members.find((m) => m.user_id === user?.id);
+  const isOwnerEdit = isEdit && existing?.paid_by === user?.id;
+  const canManage =
+    isEdit &&
+    !!existing &&
+    (isOwnerEdit || currentMember?.role === "admin" || currentMember?.role === "co_admin");
+
+  const handleDelete = async () => {
+    setDeleting(true);
+    try {
+      const res = await base44.functions.invoke("deleteExpense", { expense_id: expenseId });
+      if (res.status >= 400) throw new Error(res.data?.error || "Failed");
+      toast({ title: "Expense deleted" });
+      navigate(`/trip/${id}`);
+    } catch (e) {
+      console.error(e);
+      toast({ title: "Could not delete expense", variant: "destructive" });
+    }
+    setDeleting(false);
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -555,6 +597,38 @@ export default function AddExpense() {
             "Save Expense"
           )}
         </Button>
+
+        {isEdit && canManage && (
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button
+                variant="destructive"
+                className="w-full rounded-xl h-12 text-base"
+                disabled={deleting}
+              >
+                {deleting ? <Loader2 className="w-5 h-5 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+                Delete Expense
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Delete this expense?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  This expense will be permanently removed from the trip. You can restore it from the edit history.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction
+                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  onClick={handleDelete}
+                >
+                  Delete
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        )}
       </main>
       <LineArtFooter />
     </div>

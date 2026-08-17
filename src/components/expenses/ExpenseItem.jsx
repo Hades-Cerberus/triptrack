@@ -1,26 +1,40 @@
 import React, { useState } from "react";
-import { Receipt, Clock, CreditCard, Pencil, History } from "lucide-react";
+import { Receipt, Clock, CreditCard, Pencil, History, Trash2 } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import { getAmountPaid, getAmountPending, isPartiallyPaid } from "@/lib/splitCalculator";
 import RecordPaymentDialog from "@/components/expenses/RecordPaymentDialog";
 import MemberAvatar from "@/components/trips/MemberAvatar";
+import {
+  AlertDialog,
+  AlertDialogTrigger,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogAction,
+  AlertDialogCancel,
+} from "@/components/ui/alert-dialog";
 
 export default function ExpenseItem({
   expense,
   currencySymbol,
   subgroupName,
   currentUserId,
+  canManage,
   onEdit,
+  onDelete,
   onChanged,
   onOptimisticUpdate,
   onShowHistory,
 }) {
   const [showPay, setShowPay] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const sym = currencySymbol || "$";
   const paid = getAmountPaid(expense);
   const pending = getAmountPending(expense);
   const partial = isPartiallyPaid(expense);
-  const canEdit = currentUserId && (expense.paid_by === currentUserId);
+  const manageable = canManage || (currentUserId && expense.paid_by === currentUserId);
   const hasOriginal = expense.original_currency && expense.original_amount != null;
 
   return (
@@ -123,7 +137,7 @@ export default function ExpenseItem({
             <History className="w-4 h-4" />
           </button>
         )}
-        {canEdit && onEdit && (
+        {manageable && onEdit && (
           <button
             onClick={() => onEdit(expense)}
             aria-label="Edit expense"
@@ -131,6 +145,35 @@ export default function ExpenseItem({
           >
             <Pencil className="w-4 h-4" />
           </button>
+        )}
+        {manageable && onDelete && (
+          <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
+            <AlertDialogTrigger asChild>
+              <button
+                aria-label="Delete expense"
+                className="shrink-0 min-w-[40px] min-h-[40px] p-2 rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive flex items-center justify-center"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Delete this expense?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  "{expense.description}" will be permanently removed. This can be undone from the edit history.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction
+                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  onClick={() => { setConfirmDelete(false); onDelete(expense); }}
+                >
+                  Delete
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         )}
         {partial && (
           <button

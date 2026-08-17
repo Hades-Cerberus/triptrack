@@ -106,6 +106,23 @@ export default function TripDetail() {
     );
   };
 
+  const canManageExpense = (e) =>
+    !!user && (e.paid_by === user.id || currentMember?.role === "admin" || currentMember?.role === "co_admin");
+
+  const handleDeleteExpense = async (exp) => {
+    const snapshot = expenses;
+    setExpenses((prev) => prev.filter((e) => e.id !== exp.id));
+    try {
+      const res = await base44.functions.invoke("deleteExpense", { expense_id: exp.id });
+      if (res.status >= 400) throw new Error(res.data?.error || "Failed");
+      toast({ title: "Expense deleted" });
+    } catch (e) {
+      console.error(e);
+      setExpenses(snapshot);
+      toast({ title: "Could not delete expense", variant: "destructive" });
+    }
+  };
+
   const handleMethodChange = async (method) => {
     if (!canManage) return;
     try {
@@ -347,9 +364,11 @@ export default function TripDetail() {
                         currencySymbol={sym}
                         subgroupName={getSubgroupName(e.subgroup_id)}
                         currentUserId={user?.id}
+                        canManage={canManageExpense(e)}
                         onEdit={(exp) =>
                           navigate(`/trip/${id}/edit/${exp.id}`)
                         }
+                        onDelete={handleDeleteExpense}
                         onChanged={loadData}
                         onOptimisticUpdate={updateExpenseOptimistic}
                         onShowHistory={(exp) => setHistoryExpense(exp)}
@@ -371,9 +390,11 @@ export default function TripDetail() {
                             currencySymbol={sym}
                             subgroupName={getSubgroupName(e.subgroup_id)}
                             currentUserId={user?.id}
+                            canManage={canManageExpense(e)}
                             onEdit={(exp) =>
                               navigate(`/trip/${id}/edit/${exp.id}`)
                             }
+                            onDelete={handleDeleteExpense}
                             onChanged={loadData}
                             onShowHistory={(exp) => setHistoryExpense(exp)}
                           />
