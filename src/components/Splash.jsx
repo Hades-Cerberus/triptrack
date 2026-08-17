@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Plane, Train, Bus, Car } from "lucide-react";
+import { SPLASH_SEQUENCE } from "@/lib/splashLineArt";
 
-const VEHICLES = [Plane, Train, Bus, Car];
 const STEP_MS = 1000;
 
 export default function Splash() {
@@ -14,10 +13,12 @@ export default function Splash() {
     sessionStorage.setItem("splash_seen", "1");
     setShow(true);
     const timers = [];
-    VEHICLES.forEach((_, i) => {
+    SPLASH_SEQUENCE.forEach((_, i) => {
       timers.push(setTimeout(() => setIdx(i), i * STEP_MS));
     });
-    timers.push(setTimeout(() => setShow(false), VEHICLES.length * STEP_MS + 250));
+    timers.push(
+      setTimeout(() => setShow(false), SPLASH_SEQUENCE.length * STEP_MS + 250)
+    );
     return () => timers.forEach(clearTimeout);
   }, []);
 
@@ -31,28 +32,24 @@ export default function Splash() {
           transition={{ duration: 0.4, ease: "easeInOut" }}
         >
           <motion.h1
-            className="font-heading font-bold text-4xl text-foreground mb-10"
+            className="font-heading font-bold text-4xl text-foreground mb-12"
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, ease: "easeOut" }}
           >
             Welcome!
           </motion.h1>
-          <div className="relative h-16 w-full overflow-hidden">
-            {VEHICLES.map((Icon, i) => (
-              <motion.div
+          <div className="relative w-48 h-48 flex items-center justify-center">
+            {SPLASH_SEQUENCE.map((src, i) => (
+              <motion.img
                 key={i}
-                className="absolute inset-0 flex items-center justify-center text-primary"
-                initial={{ x: "-120%", opacity: 0 }}
-                animate={
-                  idx === i
-                    ? { x: "120%", opacity: 1 }
-                    : { x: "-120%", opacity: 0 }
-                }
+                src={src}
+                alt=""
+                className="absolute inset-0 w-full h-full object-contain mix-blend-multiply dark:invert dark:mix-blend-screen"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: idx === i ? 1 : 0 }}
                 transition={{ duration: STEP_MS / 1000, ease: "easeInOut" }}
-              >
-                <Icon className="w-14 h-14" strokeWidth={1.75} />
-              </motion.div>
+              />
             ))}
           </div>
         </motion.div>
