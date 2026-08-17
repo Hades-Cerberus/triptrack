@@ -11,16 +11,39 @@ export default async function(req) {
     const log = await base44.entities.ExpenseEditLog.get(logId);
     if (!log) return Response.json({ error: 'Log not found' }, { status: 404 });
 
+    const sr = base44.asServiceRole;
+    // Authorize: platform admin, trip admin/co-admin, or the expense's
+    // original payer/creator. (Service-role ops below bypass RLS, so we
+    // enforce this explicitly.)
+    const expense = await sr.entities.Expense.get(log.expense_id).catch(() => null);
+    const myMembership = await sr.entities.TripMember.filter({
+      trip_id: log.trip_id,
+      user_id: user.id,
+    }).then((ms) => ms[0]);
+    const isPlatformAdmin = user.role === 'admin';
+    const isTripManager =
+      myMembership && (myMembership.role === 'admin' || myMembership.role === 'co_admin');
+    const isOwner =
+      expense && (expense.paid_by === user.id || expense.created_by_id === user.id);
+    if (!isPlatformAdmin && !isTripManager && !isOwner) {
+      return Response.json({ error: 'Not authorized to undo this action' }, { status: 403 });
+    }
+
     const expenseId = log.expense_id;
     let result;
     if (log.action === 'create') {
-      await base44.entities.Expense.delete(expenseId);
+      await sr.entities.Expense.delete(expenseId);
       result = { undone: 'deleted', expenseId };
     } else if (log.action === 'delete') {
-      const rec = await base44.entities.Expense.create(stripBuiltins(log.previous_snapshot));
-      result = { undone: 'restored', record: rec };
+      // The original expense still exists (soft-deleted). Restore it in place
+      // instead of creating a duplicate record.
+      const restored = await sr.entities.Expense.update(expenseId, {
+        soft_deleted: false,
+        deleted_at: null,
+      });
+      result = { undone: 'restored', record: restored };
     } else if (log.action === 'update' || log.action === 'payment') {
-      await base44.entities.Expense.update(expenseId, stripBuiltins(log.previous_snapshot));
+      await sr.entities.Expense.update(expenseId, stripBuiltins(log.previous_snapshot));
       result = { undone: 'reverted', expenseId };
     } else {
       return Response.json({ error: 'Cannot undo this action' }, { status: 400 });

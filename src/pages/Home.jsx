@@ -89,15 +89,13 @@ export default function Home() {
   const handleDeleteTrip = async (trip) => {
     if (
       !window.confirm(
-        `Delete "${trip.name}" and all its data? This cannot be undone.`
+        `Delete "${trip.name}"? It will move to trash and can be restored later.`
       )
     )
       return;
     try {
-      await base44.entities.Expense.deleteMany({ trip_id: trip.id });
-      await base44.entities.Subgroup.deleteMany({ trip_id: trip.id });
-      await base44.entities.TripMember.deleteMany({ trip_id: trip.id });
-      await base44.entities.Trip.delete(trip.id);
+      const res = await base44.functions.invoke("deleteTrip", { trip_id: trip.id });
+      if (res.status >= 400) throw new Error(res.data?.error || "Failed");
       loadData();
     } catch (e) {
       console.error(e);
