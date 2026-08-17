@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { ArrowLeft, Loader2, RefreshCw } from "lucide-react";
+import { ArrowLeft, Loader2, RefreshCw, Plus, Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -47,6 +47,9 @@ export default function AddExpense() {
   const [splitBetween, setSplitBetween] = useState([]);
   const [saving, setSaving] = useState(false);
   const [autoFilled, setAutoFilled] = useState(false);
+  const [showNewCat, setShowNewCat] = useState(false);
+  const [newCatName, setNewCatName] = useState("");
+  const [creatingCat, setCreatingCat] = useState(false);
   const [converting, setConverting] = useState(false);
   const [convertedAmount, setConvertedAmount] = useState(null);
   const [convertedTax, setConvertedTax] = useState(null);
@@ -138,6 +141,33 @@ export default function AddExpense() {
     } else {
       setSplitBetween(members.map((m) => m.user_id));
     }
+  };
+
+  const createCategory = async () => {
+    const name = newCatName.trim();
+    if (!name) return;
+    setCreatingCat(true);
+    try {
+      const sg = await base44.entities.Subgroup.create({
+        name,
+        trip_id: id,
+        member_ids: members.map((m) => m.user_id),
+        color: "orange",
+        icon: "Tag",
+      });
+      setSubgroups((prev) => [...prev, sg]);
+      setNewCatName("");
+      setShowNewCat(false);
+      pickSubgroup(sg.id);
+    } catch (e) {
+      console.error(e);
+      toast({
+        title: "Could not create category",
+        description: "Please try again.",
+        variant: "destructive",
+      });
+    }
+    setCreatingCat(false);
   };
 
   const toggleMember = (userId) => {
@@ -391,34 +421,70 @@ export default function AddExpense() {
         {/* Subgroup (required) */}
         <div>
           <Label>Category *</Label>
-          {subgroups.length === 0 ? (
-            <p className="text-sm text-muted-foreground mt-1 p-3 rounded-xl bg-secondary/50 border border-border">
-              No subgroups yet. Ask the trip admin to create categories first
-              (e.g. Food, Lodging, Alcohol).
+          {subgroups.length === 0 && (
+            <p className="text-sm text-muted-foreground mt-1 mb-2">
+              No categories yet — create one below.
             </p>
-          ) : (
-            <div className="flex gap-2 flex-wrap mt-1">
-              {subgroups.map((sg) => (
-                <button
-                  key={sg.id}
-                  type="button"
-                  onClick={() => pickSubgroup(sg.id)}
-                  className={`px-3 py-1.5 rounded-full text-sm font-medium border transition-colors ${
-                    form.subgroup_id === sg.id
-                      ? "bg-primary text-primary-foreground border-primary"
-                      : "bg-card border-border text-muted-foreground"
-                  }`}
-                >
-                  {sg.name}
-                </button>
-              ))}
-            </div>
           )}
+          <div className="flex gap-2 flex-wrap mt-1 items-center">
+            {subgroups.map((sg) => (
+              <button
+                key={sg.id}
+                type="button"
+                onClick={() => pickSubgroup(sg.id)}
+                className={`px-3 py-1.5 rounded-full text-sm font-medium border transition-colors ${
+                  form.subgroup_id === sg.id
+                    ? "bg-primary text-primary-foreground border-primary"
+                    : "bg-card border-border text-muted-foreground"
+                }`}
+              >
+                {sg.name}
+              </button>
+            ))}
+            {!showNewCat ? (
+              <button
+                type="button"
+                onClick={() => setShowNewCat(true)}
+                className="px-3 py-1.5 rounded-full text-sm font-medium border-2 border-dashed border-primary/50 text-primary flex items-center gap-1 hover:bg-primary/5 transition-colors"
+              >
+                <Plus className="w-3.5 h-3.5" /> New
+              </button>
+            ) : (
+              <div className="flex items-center gap-1">
+                <Input
+                  autoFocus
+                  value={newCatName}
+                  onChange={(e) => setNewCatName(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") { e.preventDefault(); createCategory(); }
+                    if (e.key === "Escape") { setShowNewCat(false); setNewCatName(""); }
+                  }}
+                  placeholder="Category name"
+                  className="h-8 w-36 text-sm"
+                />
+                <button
+                  type="button"
+                  onClick={createCategory}
+                  disabled={!newCatName.trim() || creatingCat}
+                  className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center disabled:opacity-50"
+                >
+                  {creatingCat ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setShowNewCat(false); setNewCatName(""); }}
+                  className="w-8 h-8 rounded-full bg-secondary text-muted-foreground flex items-center justify-center"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Receipt */}
         <div>
-          <Label>Receipt Photo</Label>
+          <Label>Receipt Photo (optional)</Label>
           <div className="mt-1">
             <ReceiptUpload
               receiptUrl={form.receipt_url}
