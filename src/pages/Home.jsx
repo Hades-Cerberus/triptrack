@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Plus, Plane, LogOut, Compass, Loader2, Search, Users } from "lucide-react";
+import { Plus, Plane, LogOut, Compass, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { base44 } from "@/api/base44Client";
 import { Image } from "@/components/ui/image";
@@ -23,7 +23,6 @@ export default function Home() {
   const [editingTrip, setEditingTrip] = useState(null);
   const [loading, setLoading] = useState(true);
   const [ious, setIous] = useState([]);
-  const [searchQuery, setSearchQuery] = useState("");
   const navigate = useNavigate();
 
   const loadData = useCallback(async () => {

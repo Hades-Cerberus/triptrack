@@ -277,6 +277,23 @@ export default function AddExpense() {
         }
       }
 
+      // Validate multi-payer amounts sum to the paid total.
+      if (multiPayer && Object.keys(payers).length > 0) {
+        const sumPayers = Object.values(payers).reduce(
+          (s, v) => s + (parseFloat(v) || 0),
+          0
+        );
+        if (Math.abs(sumPayers - paidForValidation) > 0.01) {
+          toast({
+            title: "Payer amounts must match the total paid",
+            description: `Payers total ${sumPayers.toFixed(2)} but paid is ${paidForValidation.toFixed(2)}.`,
+            variant: "destructive",
+          });
+          setSaving(false);
+          return;
+        }
+      }
+
       const payload = {
         trip_id: id,
         subgroup_id: form.subgroup_id,
@@ -736,7 +753,7 @@ export default function AddExpense() {
               <AlertDialogHeader>
                 <AlertDialogTitle>Delete this expense?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  This expense will be permanently removed from the trip. You can restore it from the edit history.
+                  This expense will be moved to trash. You can restore it from the Trash in this trip.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>

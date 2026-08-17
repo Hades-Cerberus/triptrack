@@ -25,6 +25,8 @@ import {
   getAmountPaid,
   getAmountPending,
   isPartiallyPaid,
+  isActive,
+  isSoftDeleted,
 } from "@/lib/splitCalculator";
 import SplitSummary from "@/components/splits/SplitSummary";
 import ExportDialog from "@/components/export/ExportDialog";
@@ -45,7 +47,6 @@ import EditHistoryDialog from "@/components/expenses/EditHistoryDialog";
 import ExpenseComments from "@/components/expenses/ExpenseComments";
 import { useToast } from "@/components/ui/use-toast";
 import TrashDialog from "@/components/expenses/TrashDialog";
-import { isActive, isSoftDeleted } from "@/lib/splitCalculator";
 
 const TABS = [
   { id: "expenses", label: "Expenses", icon: Tag },
@@ -105,7 +106,6 @@ export default function TripDetail() {
   const { pull, refreshing, onTouchStart, onTouchMove, onTouchEnd } =
     usePullToRefresh(loadData);
 
-  const isAdmin = currentMember?.role === "admin";
   const canManage =
     currentMember?.role === "admin" || currentMember?.role === "co_admin";
   const sym = trip?.currency_symbol || "$";
@@ -450,6 +450,7 @@ export default function TripDetail() {
                             }
                             onDelete={handleDeleteExpense}
                             onChanged={loadData}
+                            onOptimisticUpdate={updateExpenseOptimistic}
                             onShowHistory={(exp) => setHistoryExpense(exp)}
                             onShowComments={(exp) => setCommentsExpense(exp)}
                           />

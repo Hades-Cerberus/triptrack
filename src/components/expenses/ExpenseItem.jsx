@@ -170,7 +170,7 @@ export default function ExpenseItem({
               <AlertDialogHeader>
                 <AlertDialogTitle>Delete this expense?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  "{expense.description}" will be permanently removed. This can be undone from the edit history.
+                  "{expense.description}" will be moved to trash. You can restore it from the Trash in this trip.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
