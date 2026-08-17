@@ -40,7 +40,9 @@ import { useExpenseSync } from "@/hooks/useExpenseSync";
 import PendingSyncBanner from "@/components/expenses/PendingSyncBanner";
 import PendingExpenseCard from "@/components/expenses/PendingExpenseCard";
 import EditHistoryDialog from "@/components/expenses/EditHistoryDialog";
+import ExpenseComments from "@/components/expenses/ExpenseComments";
 import { useToast } from "@/components/ui/use-toast";
+import { isActive } from "@/lib/splitCalculator";
 
 const TABS = [
   { id: "expenses", label: "Expenses", icon: Tag },
@@ -63,6 +65,7 @@ export default function TripDetail() {
   const [showShare, setShowShare] = useState(false);
   const [loading, setLoading] = useState(true);
   const [historyExpense, setHistoryExpense] = useState(null);
+  const [commentsExpense, setCommentsExpense] = useState(null);
   const [regenerating, setRegenerating] = useState(false);
   const sync = useExpenseSync();
   const { toast } = useToast();
@@ -79,7 +82,7 @@ export default function TripDetail() {
         base44.entities.Subgroup.filter({ trip_id: id }),
       ]);
       setMembers(mbs);
-      setExpenses(exps);
+      setExpenses(exps.filter(isActive));
       setSubgroups(sgs);
       setCurrentMember(mbs.find((m) => m.user_id === me.id));
     } catch (e) {
@@ -372,6 +375,7 @@ export default function TripDetail() {
                         onChanged={loadData}
                         onOptimisticUpdate={updateExpenseOptimistic}
                         onShowHistory={(exp) => setHistoryExpense(exp)}
+                        onShowComments={(exp) => setCommentsExpense(exp)}
                       />
                     ))}
                 </div>
@@ -397,6 +401,7 @@ export default function TripDetail() {
                             onDelete={handleDeleteExpense}
                             onChanged={loadData}
                             onShowHistory={(exp) => setHistoryExpense(exp)}
+                            onShowComments={(exp) => setCommentsExpense(exp)}
                           />
                         ))}
                     </div>
@@ -450,6 +455,7 @@ export default function TripDetail() {
             subgroups={subgroups}
             isAdmin={canManage}
             onMethodChange={handleMethodChange}
+            onSettle={loadData}
           />
         )}
       </main>
@@ -529,6 +535,13 @@ export default function TripDetail() {
         onClose={() => setHistoryExpense(null)}
         expense={historyExpense}
         onChanged={loadData}
+      />
+
+      <ExpenseComments
+        open={!!commentsExpense}
+        onClose={() => setCommentsExpense(null)}
+        expense={commentsExpense}
+        user={user}
       />
     </div>
   );

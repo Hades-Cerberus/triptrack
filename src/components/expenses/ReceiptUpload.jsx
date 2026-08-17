@@ -14,7 +14,7 @@ export default function ReceiptUpload({ receiptUrl, onUpload, onExtracted }) {
     try {
       const res = await base44.integrations.Core.InvokeLLM({
         prompt:
-          "Extract the grand total amount, the tax amount, a short description/merchant name, the date, and the currency code from this receipt image. Return amounts as numbers, date as YYYY-MM-DD, currency as a 3-letter ISO code (e.g. USD, EUR). If a field cannot be determined, return null for it.",
+          "Extract data from this receipt image. Return the grand total amount, the tax amount, a short description/merchant name, the date, the currency code, and an itemized list of line items. Each line item has a description and an amount (number). Return amounts as numbers, date as YYYY-MM-DD, currency as a 3-letter ISO code (e.g. USD, EUR). If a field cannot be determined, return null for it; if line items can't be read, return an empty array.",
         file_urls: [url],
         response_json_schema: {
           type: "object",
@@ -24,6 +24,16 @@ export default function ReceiptUpload({ receiptUrl, onUpload, onExtracted }) {
             description: { type: "string" },
             date: { type: "string" },
             currency: { type: "string" },
+            line_items: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  description: { type: "string" },
+                  amount: { type: "number" },
+                },
+              },
+            },
           },
         },
       });
@@ -33,6 +43,7 @@ export default function ReceiptUpload({ receiptUrl, onUpload, onExtracted }) {
         description: res?.description || "",
         date: res?.date || "",
         currency: res?.currency || "",
+        line_items: Array.isArray(res?.line_items) ? res.line_items : [],
       });
     } catch (err) {
       console.error(err);

@@ -1,5 +1,6 @@
-// Split calculation engine for TripSplitter
-// Methods: 'simple', 'equal', 'debt_settlement'
+// Split calculation engine for TripTrack
+// Per-expense split modes: 'equal' | 'percentage' | 'shares' | 'exact'
+// Multiple payers supported via expense.payers (map user_id -> amount).
 // Each expense is divided among its own participant set:
 //   expense.split_between (if non-empty) -> subgroup.member_ids -> all trip members
 // Paid amounts feed current balances; pending amounts are tracked separately as upcoming.
@@ -19,6 +20,14 @@ export function isPartiallyPaid(e) {
   return getAmountPending(e) > 0.01;
 }
 
+export function isSoftDeleted(e) {
+  return !!e?.soft_deleted;
+}
+
+export function isActive(e) {
+  return !isSoftDeleted(e);
+}
+
 export function getExpenseParticipants(expense, subgroups, allMemberIds) {
   if (expense.split_between && expense.split_between.length > 0) {
     return expense.split_between;
@@ -32,12 +41,55 @@ export function getExpenseParticipants(expense, subgroups, allMemberIds) {
   return allMemberIds;
 }
 
+// Returns a map user_id -> amount-owed for the PAID portion of an expense.
+export function getOweMap(expense, participants) {
+  const paid = getAmountPaid(expense);
+  const count = participants.length || 1;
+  const mode = expense.split_mode || "equal";
+  const oweMap = {};
+  if (mode === "exact" && expense.exact_amounts) {
+    const total = participants.reduce((s, uid) => s + (expense.exact_amounts[uid] || 0), 0) || 1;
+    participants.forEach((uid) => {
+      oweMap[uid] = (paid * (expense.exact_amounts[uid] || 0)) / total;
+    });
+  } else if (mode === "percentage" && expense.shares) {
+    participants.forEach((uid) => {
+      oweMap[uid] = (paid * (expense.shares[uid] || 0)) / 100;
+    });
+  } else if (mode === "shares" && expense.shares) {
+    const totalShares =
+      participants.reduce((s, uid) => s + (expense.shares[uid] || 0), 0) || 1;
+    participants.forEach((uid) => {
+      oweMap[uid] = (paid * (expense.shares[uid] || 0)) / totalShares;
+    });
+  } else {
+    const per = paid / count;
+    participants.forEach((uid) => {
+      oweMap[uid] = per;
+    });
+  }
+  return oweMap;
+}
+
+// Returns a map user_id -> amount-paid credited for an expense (handles multi-payer).
+export function getPayerMap(expense) {
+  const paid = getAmountPaid(expense);
+  if (expense.payers && Object.keys(expense.payers).length > 0) {
+    return expense.payers;
+  }
+  if (expense.paid_by) {
+    return { [expense.paid_by]: paid };
+  }
+  return {};
+}
+
 export function calculateSplits(expenses, members, method, subgroups = []) {
   members = members.filter(
     (m) => m.user_id && (!m.status || m.status === "claimed")
   );
-  const paidTotal = expenses.reduce((sum, e) => sum + getAmountPaid(e), 0);
-  const pendingTotal = expenses.reduce((sum, e) => sum + getAmountPending(e), 0);
+  const active = expenses.filter(isActive);
+  const paidTotal = active.reduce((sum, e) => sum + getAmountPaid(e), 0);
+  const pendingTotal = active.reduce((sum, e) => sum + getAmountPending(e), 0);
   const allMemberIds = members.map((m) => m.user_id);
 
   const paidByMember = {};
@@ -49,19 +101,25 @@ export function calculateSplits(expenses, members, method, subgroups = []) {
     pendingByMember[m.user_id] = 0;
   });
 
-  expenses.forEach((e) => {
+  active.forEach((e) => {
     const participants = getExpenseParticipants(e, subgroups, allMemberIds);
-    const count = participants.length || 1;
     const paid = getAmountPaid(e);
     const pending = getAmountPending(e);
-    if (paidByMember[e.paid_by] !== undefined) {
-      paidByMember[e.paid_by] += paid;
-    }
-    const perPaid = paid / count;
-    participants.forEach((uid) => {
-      if (owesByMember[uid] !== undefined) owesByMember[uid] += perPaid;
+
+    // Credit payers
+    const payerMap = getPayerMap(e);
+    Object.entries(payerMap).forEach(([uid, amt]) => {
+      if (paidByMember[uid] !== undefined) paidByMember[uid] += amt;
     });
-    const perPending = pending / count;
+
+    // Owes
+    const oweMap = getOweMap(e, participants);
+    participants.forEach((uid) => {
+      if (owesByMember[uid] !== undefined) owesByMember[uid] += oweMap[uid] || 0;
+    });
+
+    // Pending split equally among participants
+    const perPending = pending / (participants.length || 1);
     participants.forEach((uid) => {
       if (pendingByMember[uid] !== undefined) pendingByMember[uid] += perPending;
     });

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Receipt, Clock, CreditCard, Pencil, History, Trash2 } from "lucide-react";
+import { Receipt, Clock, CreditCard, Pencil, History, Trash2, MessageCircle } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import { getAmountPaid, getAmountPending, isPartiallyPaid } from "@/lib/splitCalculator";
 import RecordPaymentDialog from "@/components/expenses/RecordPaymentDialog";
@@ -27,6 +27,7 @@ export default function ExpenseItem({
   onChanged,
   onOptimisticUpdate,
   onShowHistory,
+  onShowComments,
 }) {
   const [showPay, setShowPay] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -128,6 +129,15 @@ export default function ExpenseItem({
             </p>
           )}
         </div>
+        {onShowComments && (
+          <button
+            onClick={() => onShowComments(expense)}
+            aria-label="Comments"
+            className="shrink-0 min-w-[40px] min-h-[40px] p-2 rounded-lg text-muted-foreground hover:bg-secondary flex items-center justify-center"
+          >
+            <MessageCircle className="w-4 h-4" />
+          </button>
+        )}
         {onShowHistory && (
           <button
             onClick={() => onShowHistory(expense)}

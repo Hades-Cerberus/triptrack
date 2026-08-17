@@ -83,6 +83,69 @@
         "type": "string"
       },
       "title": "Split Between User IDs"
+    },
+    "split_mode": {
+      "type": "string",
+      "enum": [
+        "equal",
+        "percentage",
+        "shares",
+        "exact"
+      ],
+      "default": "equal",
+      "title": "Split Mode"
+    },
+    "shares": {
+      "type": "object",
+      "title": "Per-Participant Shares / Percentages",
+      "additionalProperties": {
+        "type": "number"
+      }
+    },
+    "exact_amounts": {
+      "type": "object",
+      "title": "Per-Participant Exact Amounts",
+      "additionalProperties": {
+        "type": "number"
+      }
+    },
+    "payers": {
+      "type": "object",
+      "title": "Multiple Payers (user_id -> amount)",
+      "additionalProperties": {
+        "type": "number"
+      }
+    },
+    "line_items": {
+      "type": "array",
+      "title": "Receipt Line Items",
+      "items": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "assigned_to": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "soft_deleted": {
+      "type": "boolean",
+      "title": "Soft Deleted",
+      "default": false
+    },
+    "deleted_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Deleted At"
     }
   },
   "required": [

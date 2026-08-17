@@ -12,7 +12,11 @@ export default async function(req) {
     if (auth.error) return auth.error;
     const { user, sr, expense } = auth;
 
-    await sr.entities.Expense.delete(expenseId);
+    // Soft-delete so the expense can be restored from Trash.
+    await sr.entities.Expense.update(expenseId, {
+      soft_deleted: true,
+      deleted_at: new Date().toISOString(),
+    });
     await sr.entities.ExpenseEditLog.create({
       expense_id: expenseId,
       trip_id: expense.trip_id,

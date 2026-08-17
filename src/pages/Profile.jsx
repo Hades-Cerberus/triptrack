@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import {
   ArrowLeft,
   Pencil,
@@ -41,6 +41,7 @@ export default function Profile() {
   const [bgUrl, setBgUrl] = useState("");
   const [age, setAge] = useState("");
   const [phone, setPhone] = useState("");
+  const [upiVpa, setUpiVpa] = useState("");
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(null);
   const [showAvatarPicker, setShowAvatarPicker] = useState(false);
@@ -58,6 +59,7 @@ export default function Profile() {
       setBgUrl(me.background_url || "");
       setAge(me.age != null ? String(me.age) : "");
       setPhone(me.phone_number || "");
+      setUpiVpa(me.upi_vpa || "");
     } catch (e) {
       console.error(e);
     }
@@ -90,11 +92,12 @@ export default function Profile() {
         background_url: bgUrl || null,
         age: age ? Number(age) : null,
         phone_number: phone.trim() || null,
+        upi_vpa: upiVpa.trim() || null,
       });
       try {
         await base44.entities.TripMember.updateMany(
           { user_id: user.id },
-          { $set: { user_name: name.trim(), avatar_url: avatarUrl || null } }
+          { $set: { user_name: name.trim(), avatar_url: avatarUrl || null, upi_vpa: upiVpa.trim() || null } }
         );
       } catch (e) {
         console.error(e);
@@ -299,6 +302,25 @@ export default function Profile() {
               </p>
             )}
           </div>
+          <div>
+            <Label>UPI ID (for settlements)</Label>
+            {editing ? (
+              <>
+                <Input
+                  value={upiVpa}
+                  onChange={(e) => setUpiVpa(e.target.value)}
+                  placeholder="yourname@bank"
+                />
+                <p className="text-xs text-muted-foreground mt-1">
+                  Lets friends pay you via Google Pay / PhonePe when settling up.
+                </p>
+              </>
+            ) : (
+              <p className="text-muted-foreground">
+                {user.upi_vpa || "—"}
+              </p>
+            )}
+          </div>
         </div>
 
         {/* Appearance */}
@@ -326,6 +348,22 @@ export default function Profile() {
               </span>
             </span>
           </button>
+          <Link
+            to="/trash"
+            className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-border bg-card hover:bg-secondary/60 transition-colors text-left"
+          >
+            <span className="w-9 h-9 rounded-full bg-primary/10 text-primary flex items-center justify-center">
+              <Trash2 className="w-5 h-5" />
+            </span>
+            <span className="flex-1">
+              <span className="block text-sm font-medium text-foreground">
+                Recently deleted
+              </span>
+              <span className="block text-xs text-muted-foreground">
+                Restore trips and expenses you've removed
+              </span>
+            </span>
+          </Link>
         </div>
 
         {/* Danger zone */}

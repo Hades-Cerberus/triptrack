@@ -2,6 +2,7 @@ import React, { useMemo } from "react";
 import { TrendingUp, TrendingDown, ArrowRight, CheckCircle2 } from "lucide-react";
 import { calculateSplits } from "@/lib/splitCalculator";
 import MemberAvatar from "@/components/trips/MemberAvatar";
+import SettleButton from "@/components/expenses/SettleButton";
 
 const METHOD_OPTIONS = [
   {
@@ -21,7 +22,7 @@ const METHOD_OPTIONS = [
   },
 ];
 
-export default function SplitSummary({ trip, expenses, members, subgroups, isAdmin, onMethodChange }) {
+export default function SplitSummary({ trip, expenses, members, subgroups, isAdmin, onMethodChange, onSettle }) {
   const method = trip.split_method || "equal";
   const sym = trip.currency_symbol || "$";
 
@@ -166,20 +167,32 @@ export default function SplitSummary({ trip, expenses, members, subgroups, isAdm
             {result.transactions.map((t, i) => (
               <div
                 key={i}
-                className="flex items-center gap-2 p-3 rounded-xl bg-accent/10 border border-accent/20"
+                className="flex flex-col gap-2 p-3 rounded-xl bg-accent/10 border border-accent/20"
               >
-                <MemberAvatar name={t.from.user_name} avatarUrl={t.from.avatar_url} className="w-6 h-6" textClassName="text-[10px]" />
-                <span className="font-medium text-foreground text-sm">
-                  {t.from.user_name}
-                </span>
-                <ArrowRight className="w-4 h-4 text-accent" />
-                <MemberAvatar name={t.to.user_name} avatarUrl={t.to.avatar_url} className="w-6 h-6" textClassName="text-[10px]" />
-                <span className="font-medium text-foreground text-sm">
-                  {t.to.user_name}
-                </span>
-                <span className="ml-auto font-bold text-accent">
-                  {sym}{t.amount.toFixed(2)}
-                </span>
+                <div className="flex items-center gap-2">
+                  <MemberAvatar name={t.from.user_name} avatarUrl={t.from.avatar_url} className="w-6 h-6" textClassName="text-[10px]" />
+                  <span className="font-medium text-foreground text-sm">
+                    {t.from.user_name}
+                  </span>
+                  <ArrowRight className="w-4 h-4 text-accent" />
+                  <MemberAvatar name={t.to.user_name} avatarUrl={t.to.avatar_url} className="w-6 h-6" textClassName="text-[10px]" />
+                  <span className="font-medium text-foreground text-sm">
+                    {t.to.user_name}
+                  </span>
+                  <span className="ml-auto font-bold text-accent">
+                    {sym}{t.amount.toFixed(2)}
+                  </span>
+                </div>
+                <div className="flex justify-end">
+                  <SettleButton
+                    from={t.from}
+                    to={t.to}
+                    amount={t.amount}
+                    currencySymbol={sym}
+                    creditorVpa={t.to.upi_vpa}
+                    onSettled={onSettle}
+                  />
+                </div>
               </div>
             ))}
           </div>

@@ -1,0 +1,93 @@
+{
+  "name": "IOU",
+  "type": "object",
+  "properties": {
+    "from_user_id": {
+      "type": "string",
+      "title": "From User ID (owes)"
+    },
+    "from_name": {
+      "type": "string",
+      "title": "From Name"
+    },
+    "to_user_id": {
+      "type": "string",
+      "title": "To User ID (owed)"
+    },
+    "to_name": {
+      "type": "string",
+      "title": "To Name"
+    },
+    "to_avatar_url": {
+      "type": "string",
+      "title": "To Avatar URL"
+    },
+    "amount": {
+      "type": "number",
+      "title": "Amount"
+    },
+    "currency": {
+      "type": "string",
+      "default": "INR",
+      "title": "Currency Code"
+    },
+    "note": {
+      "type": "string",
+      "title": "Note"
+    },
+    "due_date": {
+      "type": "string",
+      "format": "date",
+      "title": "Due Date"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "open",
+        "settled"
+      ],
+      "default": "open",
+      "title": "Status"
+    }
+  },
+  "required": [
+    "from_user_id",
+    "from_name",
+    "to_user_id",
+    "to_name",
+    "amount"
+  ],
+  "rls": {
+    "create": null,
+    "read": {
+      "$or": [
+        {
+          "data.from_user_id": "{{user.id}}"
+        },
+        {
+          "data.to_user_id": "{{user.id}}"
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "data.from_user_id": "{{user.id}}"
+        },
+        {
+          "data.to_user_id": "{{user.id}}"
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "data.from_user_id": "{{user.id}}"
+        },
+        {
+          "data.to_user_id": "{{user.id}}"
+        }
+      ]
+    }
+  }
+}

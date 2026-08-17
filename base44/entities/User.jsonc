@@ -27,6 +27,10 @@
     "phone_number": {
       "type": "string",
       "title": "Phone Number"
+    },
+    "upi_vpa": {
+      "type": "string",
+      "title": "UPI VPA (for settlements)"
     }
   },
   "required": [

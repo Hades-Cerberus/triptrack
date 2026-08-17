@@ -1,0 +1,46 @@
+{
+  "name": "ExpenseComment",
+  "type": "object",
+  "properties": {
+    "expense_id": {
+      "type": "string",
+      "title": "Expense ID"
+    },
+    "trip_id": {
+      "type": "string",
+      "title": "Trip ID"
+    },
+    "user_id": {
+      "type": "string",
+      "title": "User ID"
+    },
+    "user_name": {
+      "type": "string",
+      "title": "User Name"
+    },
+    "avatar_url": {
+      "type": "string",
+      "title": "Avatar URL"
+    },
+    "text": {
+      "type": "string",
+      "title": "Comment Text"
+    }
+  },
+  "required": [
+    "expense_id",
+    "trip_id",
+    "user_id",
+    "text"
+  ],
+  "rls": {
+    "create": null,
+    "read": null,
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}

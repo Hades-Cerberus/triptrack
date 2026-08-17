@@ -22,6 +22,10 @@
       "type": "string",
       "title": "Avatar URL"
     },
+    "upi_vpa": {
+      "type": "string",
+      "title": "UPI VPA (denormalized for settlements)"
+    },
     "role": {
       "type": "string",
       "enum": [

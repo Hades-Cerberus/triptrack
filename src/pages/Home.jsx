@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useCallback } from "react";
-import { Link } from "react-router-dom";
-import { Plus, Plane, LogOut, Compass, Loader2 } from "lucide-react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { Plus, Plane, LogOut, Compass, Loader2, Search, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { base44 } from "@/api/base44Client";
 import { Image } from "@/components/ui/image";
@@ -9,6 +9,9 @@ import CreateTripDialog from "@/components/trips/CreateTripDialog";
 import EditTripDialog from "@/components/trips/EditTripDialog";
 import LineArtFooter from "@/components/layout/LineArtFooter";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh";
+import { computeFriendBalances } from "@/lib/friendBalances";
+import { isActive } from "@/lib/splitCalculator";
+import MemberAvatar from "@/components/trips/MemberAvatar";
 
 export default function Home() {
   const [user, setUser] = useState(null);
@@ -19,6 +22,9 @@ export default function Home() {
   const [showCreate, setShowCreate] = useState(false);
   const [editingTrip, setEditingTrip] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [ious, setIous] = useState([]);
+  const [searchQuery, setSearchQuery] = useState("");
+  const navigate = useNavigate();
 
   const loadData = useCallback(async () => {
     try {
@@ -31,13 +37,24 @@ export default function Home() {
       const tripIds = myMemberships.map((m) => m.trip_id);
       if (tripIds.length) {
         const allTrips = await base44.entities.Trip.list();
-        const myTrips = allTrips.filter((t) => tripIds.includes(t.id));
+        const myTrips = allTrips.filter(
+          (t) => tripIds.includes(t.id) && isActive(t)
+        );
         setTrips(myTrips);
+        const activeTripIds = myTrips.map((t) => t.id);
         const allExpenses = await base44.entities.Expense.list();
-        const myExpenses = allExpenses.filter((e) => tripIds.includes(e.trip_id));
+        const myExpenses = allExpenses.filter(
+          (e) => activeTripIds.includes(e.trip_id) && isActive(e)
+        );
         setExpenses(myExpenses);
         const allMembers = await base44.entities.TripMember.list();
-        setTripMembers(allMembers.filter((m) => tripIds.includes(m.trip_id)));
+        setTripMembers(allMembers.filter((m) => activeTripIds.includes(m.trip_id)));
+      }
+      try {
+        const myIous = await base44.entities.IOU.list();
+        setIous(myIous);
+      } catch (e) {
+        console.error(e);
       }
     } catch (e) {
       console.error(e);

@@ -67,6 +67,16 @@
       ],
       "default": "mint",
       "title": "Theme Palette"
+    },
+    "soft_deleted": {
+      "type": "boolean",
+      "title": "Soft Deleted",
+      "default": false
+    },
+    "deleted_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Deleted At"
     }
   },
   "required": [

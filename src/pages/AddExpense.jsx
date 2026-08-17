@@ -6,6 +6,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { base44 } from "@/api/base44Client";
 import ReceiptUpload from "@/components/expenses/ReceiptUpload";
+import SplitPanel from "@/components/expenses/SplitPanel";
+import PayerPanel from "@/components/expenses/PayerPanel";
+import LineItemEditor from "@/components/expenses/LineItemEditor";
 import MemberAvatar from "@/components/trips/MemberAvatar";
 import LineArtFooter from "@/components/layout/LineArtFooter";
 import { useToast } from "@/components/ui/use-toast";
@@ -56,6 +59,12 @@ export default function AddExpense() {
     localCurrency: "USD",
   });
   const [splitBetween, setSplitBetween] = useState([]);
+  const [splitMode, setSplitMode] = useState("equal");
+  const [shares, setShares] = useState({});
+  const [exactAmounts, setExactAmounts] = useState({});
+  const [payers, setPayers] = useState({});
+  const [multiPayer, setMultiPayer] = useState(false);
+  const [lineItems, setLineItems] = useState([]);
   const [saving, setSaving] = useState(false);
   const [autoFilled, setAutoFilled] = useState(false);
   const [showNewCat, setShowNewCat] = useState(false);
@@ -100,6 +109,14 @@ export default function AddExpense() {
             localCurrency: exp.original_currency || t.currency || "USD",
           });
           setSplitBetween(exp.split_between || []);
+          setSplitMode(exp.split_mode || "equal");
+          setShares(exp.shares || {});
+          setExactAmounts(exp.exact_amounts || {});
+          setLineItems(exp.line_items || []);
+          if (exp.payers && Object.keys(exp.payers).length > 0) {
+            setPayers(exp.payers);
+            setMultiPayer(true);
+          }
           setExisting(exp);
           if (exp.original_currency && exp.original_currency !== t.currency) {
             setConvertedAmount(exp.amount);
@@ -150,10 +167,18 @@ export default function AddExpense() {
   const pickSubgroup = (sgId) => {
     setForm((f) => ({ ...f, subgroup_id: sgId }));
     const sg = subgroups.find((s) => s.id === sgId);
-    if (sg && sg.member_ids && sg.member_ids.length > 0) {
-      setSplitBetween(sg.member_ids);
-    } else {
-      setSplitBetween(members.map((m) => m.user_id));
+    const ids = sg && sg.member_ids && sg.member_ids.length > 0
+      ? sg.member_ids
+      : members.map((m) => m.user_id);
+    setSplitBetween(ids);
+    setShares({});
+    setExactAmounts({});
+  };
+
+  const toggleMultiPayer = (on) => {
+    setMultiPayer(on);
+    if (on && Object.keys(payers).length === 0 && user) {
+      setPayers({ [user.id]: parseFloat(form.amount) || 0 });
     }
   };
 
@@ -215,6 +240,32 @@ export default function AddExpense() {
           amountPending < 0.01 ? "paid" : amountPaid > 0 ? "partial" : "pending";
         dueDate = form.dueDate || null;
       }
+      // Validate unequal splits against the master (paid) amount.
+      const paidForValidation = amountPaid;
+      if (splitMode === "percentage") {
+        const sumPct = splitBetween.reduce((s, u) => s + (shares[u] || 0), 0);
+        if (Math.abs(sumPct - 100) > 0.5) {
+          toast({
+            title: "Percentages must total 100%",
+            description: `Currently ${sumPct.toFixed(1)}%.`,
+            variant: "destructive",
+          });
+          setSaving(false);
+          return;
+        }
+      } else if (splitMode === "exact") {
+        const sumExact = splitBetween.reduce((s, u) => s + (exactAmounts[u] || 0), 0);
+        if (Math.abs(sumExact - paidForValidation) > 0.01) {
+          toast({
+            title: "Exact amounts must match the total",
+            description: `Totals ${sumExact.toFixed(2)} but paid is ${paidForValidation.toFixed(2)}.`,
+            variant: "destructive",
+          });
+          setSaving(false);
+          return;
+        }
+      }
+
       const payload = {
         trip_id: id,
         subgroup_id: form.subgroup_id,
@@ -230,6 +281,11 @@ export default function AddExpense() {
         date: form.date,
         receipt_url: form.receipt_url || null,
         split_between: splitBetween,
+        split_mode: splitMode,
+        shares: splitMode === "percentage" || splitMode === "shares" ? shares : null,
+        exact_amounts: splitMode === "exact" ? exactAmounts : null,
+        payers: multiPayer && Object.keys(payers).length > 0 ? payers : null,
+        line_items: lineItems && lineItems.length > 0 ? lineItems : null,
       };
       if (isEdit) {
         if (isOwnerEdit) {
@@ -273,6 +329,9 @@ export default function AddExpense() {
   const sym = getCurrency(form.localCurrency).symbol || "$";
   const tripSym = trip?.currency_symbol || "$";
   const isForeign = trip && form.localCurrency !== trip.currency;
+  const localAmount = parseFloat(form.amount) || 0;
+  const masterAmount = isForeign && convertedAmount != null ? convertedAmount : localAmount;
+  const masterPaid = form.isPartial ? parseFloat(form.amountPaid) || 0 : masterAmount;
   const currentMember = members.find((m) => m.user_id === user?.id);
   const isOwnerEdit = isEdit && existing?.paid_by === user?.id;
   const canManage =
@@ -541,6 +600,15 @@ export default function AddExpense() {
                   if (data.currency) next.localCurrency = data.currency;
                   return next;
                 });
+                if (data.line_items && data.line_items.length > 0) {
+                  setLineItems(
+                    data.line_items.map((li) => ({
+                      description: li.description || "",
+                      amount: li.amount || 0,
+                      assigned_to: [],
+                    }))
+                  );
+                }
                 if (data && (data.amount || data.description || data.date || data.tax)) {
                   setAutoFilled(true);
                 }
@@ -549,38 +617,81 @@ export default function AddExpense() {
           </div>
         </div>
 
-        {/* Split between */}
+        {/* Who paid (multi-payer) */}
         <div>
-          <Label>Split Between</Label>
-          <p className="text-xs text-muted-foreground mb-2">
-            Auto-filled from the subgroup. Tap to tweak who shares this expense.
-          </p>
-          <div className="space-y-2">
-            {members.map((m) => (
-              <button
-                key={m.id}
-                type="button"
-                onClick={() => toggleMember(m.user_id)}
-                className={`w-full flex items-center gap-3 p-3 rounded-xl border-2 transition-colors ${
-                  splitBetween.includes(m.user_id)
-                    ? "border-primary bg-primary/5"
-                    : "border-border bg-card opacity-50"
-                }`}
-              >
-                <MemberAvatar name={m.user_name} avatarUrl={m.avatar_url} className="w-9 h-9" textClassName="text-sm" />
-                <span className="font-medium text-foreground flex-1 text-left">
-                  {m.user_name}
-                </span>
-                {splitBetween.includes(m.user_id) && (
-                  <div className="w-5 h-5 rounded-full bg-primary flex items-center justify-center">
-                    <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                    </svg>
-                  </div>
-                )}
-              </button>
-            ))}
+          <div className="flex items-center justify-between mb-2">
+            <Label>Who paid?</Label>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <span className="text-xs text-muted-foreground">Split payment</span>
+              <input
+                type="checkbox"
+                checked={multiPayer}
+                onChange={(e) => toggleMultiPayer(e.target.checked)}
+                className="w-4 h-4 rounded accent-primary"
+              />
+            </label>
           </div>
+          {multiPayer ? (
+            <PayerPanel
+              members={members}
+              payers={payers}
+              onPayersChange={setPayers}
+              totalPaid={masterPaid}
+              currencySymbol={tripSym}
+            />
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              {user?.display_name || user?.full_name || "You"} paid this expense.
+            </p>
+          )}
+        </div>
+
+        {/* Receipt line items (itemized) */}
+        {lineItems.length > 0 && (
+          <div>
+            <Label>Receipt Items</Label>
+            <div className="mt-1">
+              <LineItemEditor
+                lineItems={lineItems}
+                onLineItemsChange={(items, totals) => {
+                  setLineItems(items);
+                  if (totals) {
+                    setExactAmounts(totals);
+                    setSplitMode("exact");
+                  }
+                }}
+                members={members}
+                splitBetween={splitBetween}
+                currencySymbol={sym}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Split */}
+        <div>
+          <Label>Split</Label>
+          <p className="text-xs text-muted-foreground mb-2">
+            Choose how to share this expense across participants.
+          </p>
+          <SplitPanel
+            members={members}
+            splitBetween={splitBetween}
+            onSplitBetween={setSplitBetween}
+            splitMode={splitMode}
+            onSplitModeChange={(m) => {
+              setSplitMode(m);
+              if (m === "exact" && lineItems.length > 0) {
+                // keep exact amounts from line items
+              }
+            }}
+            shares={shares}
+            onSharesChange={setShares}
+            exactAmounts={exactAmounts}
+            onExactAmountsChange={setExactAmounts}
+            totalAmount={masterPaid}
+            currencySymbol={tripSym}
+          />
         </div>
 
         {/* Submit */}
