@@ -18,7 +18,7 @@ import { markTutorialDone } from "@/lib/tutorialState";
 const STEPS = [
   {
     icon: Plane,
-    title: "Welcome to TripSpend",
+    title: "Welcome to Trip Track",
     body: "Create a trip or join one with an invite code. Every trip is a shared space for your group's expenses.",
     accent: "from-primary to-accent",
   },

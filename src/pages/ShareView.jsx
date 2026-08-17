@@ -4,6 +4,7 @@ import { base44 } from "@/api/base44Client";
 import {
   Loader2,
   Eye,
+  Compass,
   ArrowRight,
   TrendingUp,
   TrendingDown,
@@ -53,10 +54,10 @@ export default function ShareView() {
       >
         <div className="max-w-2xl mx-auto px-4 py-3 flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-primary to-accent flex items-center justify-center">
-            <Eye className="w-5 h-5 text-white" />
+            <Compass className="w-5 h-5 text-white" />
           </div>
           <div>
-            <h1 className="font-bold text-lg text-foreground leading-none">TripSpend</h1>
+            <h1 className="font-bold text-lg text-foreground leading-none">Trip Track</h1>
             <p className="text-xs text-muted-foreground">Read-only trip view</p>
           </div>
         </div>
@@ -183,7 +184,7 @@ export default function ShareView() {
             <div className="text-center pt-4">
               <Link to="/login">
                 <Button variant="outline" className="rounded-xl">
-                  Open TripSpend
+                  Open Trip Track
                 </Button>
               </Link>
             </div>
