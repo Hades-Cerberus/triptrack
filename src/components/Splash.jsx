@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Plane, Train, Bus, Car } from "lucide-react";
 
 const VEHICLES = [Plane, Train, Bus, Car];
-const STEP_MS = 400;
+const STEP_MS = 1000;
 
 export default function Splash() {
   const [show, setShow] = useState(false);
