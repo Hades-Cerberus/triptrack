@@ -264,6 +264,17 @@ export default function AddExpense() {
           setSaving(false);
           return;
         }
+      } else if (splitMode === "shares") {
+        const totalShares = splitBetween.reduce((s, u) => s + (shares[u] || 0), 0);
+        if (totalShares <= 0) {
+          toast({
+            title: "Assign at least one share",
+            description: "Give each participant a share greater than zero.",
+            variant: "destructive",
+          });
+          setSaving(false);
+          return;
+        }
       }
 
       const payload = {

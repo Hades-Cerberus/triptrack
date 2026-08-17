@@ -12,6 +12,8 @@ import {
   MapPin,
   Calendar,
   Loader2,
+  Search,
+  Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { base44 } from "@/api/base44Client";
@@ -42,7 +44,8 @@ import PendingExpenseCard from "@/components/expenses/PendingExpenseCard";
 import EditHistoryDialog from "@/components/expenses/EditHistoryDialog";
 import ExpenseComments from "@/components/expenses/ExpenseComments";
 import { useToast } from "@/components/ui/use-toast";
-import { isActive } from "@/lib/splitCalculator";
+import TrashDialog from "@/components/expenses/TrashDialog";
+import { isActive, isSoftDeleted } from "@/lib/splitCalculator";
 
 const TABS = [
   { id: "expenses", label: "Expenses", icon: Tag },
@@ -66,6 +69,9 @@ export default function TripDetail() {
   const [loading, setLoading] = useState(true);
   const [historyExpense, setHistoryExpense] = useState(null);
   const [commentsExpense, setCommentsExpense] = useState(null);
+  const [showTrash, setShowTrash] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [deletedExpenses, setDeletedExpenses] = useState([]);
   const [regenerating, setRegenerating] = useState(false);
   const sync = useExpenseSync();
   const { toast } = useToast();
@@ -83,6 +89,7 @@ export default function TripDetail() {
       ]);
       setMembers(mbs);
       setExpenses(exps.filter(isActive));
+      setDeletedExpenses(exps.filter(isSoftDeleted));
       setSubgroups(sgs);
       setCurrentMember(mbs.find((m) => m.user_id === me.id));
     } catch (e) {
@@ -176,6 +183,16 @@ export default function TripDetail() {
   };
 
   const getSubgroupName = (sgId) => subgroups.find((sg) => sg.id === sgId)?.name;
+
+  const filteredExpenses = expenses.filter((e) => {
+    if (!searchQuery.trim()) return true;
+    const q = searchQuery.toLowerCase();
+    return (
+      (e.description || "").toLowerCase().includes(q) ||
+      (e.paid_by_name || "").toLowerCase().includes(q) ||
+      (getSubgroupName(e.subgroup_id) || "").toLowerCase().includes(q)
+    );
+  });
 
   if (loading) {
     return (
@@ -335,6 +352,30 @@ export default function TripDetail() {
         {/* Tab content */}
         {tab === "expenses" && (
           <div className="space-y-4">
+            <div className="flex items-center gap-2">
+              <div className="relative flex-1">
+                <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search expenses…"
+                  className="w-full h-10 pl-9 pr-3 rounded-xl border border-input bg-card text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                />
+              </div>
+              {deletedExpenses.length > 0 && (
+                <button
+                  onClick={() => setShowTrash(true)}
+                  aria-label="View trash"
+                  className="relative h-10 w-10 shrink-0 rounded-xl border border-border bg-card flex items-center justify-center text-muted-foreground hover:bg-secondary"
+                >
+                  <Trash2 className="w-4 h-4" />
+                  <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-destructive text-destructive-foreground text-[10px] font-bold flex items-center justify-center">
+                    {deletedExpenses.length}
+                  </span>
+                </button>
+              )}
+            </div>
             <PendingSyncBanner
               count={sync.pendingCreates.length + sync.queue.length}
               processing={sync.processing}
@@ -357,8 +398,17 @@ export default function TripDetail() {
               </div>
             ) : (
               <>
+                {searchQuery.trim() && filteredExpenses.length === 0 && (
+                  <div className="text-center py-10 rounded-2xl border-2 border-dashed border-border">
+                    <Search className="w-7 h-7 text-muted-foreground mx-auto mb-2" />
+                    <p className="text-muted-foreground font-medium">No matching expenses</p>
+                    <p className="text-sm text-muted-foreground mt-1">
+                      Try a different search term.
+                    </p>
+                  </div>
+                )}
                 <div className="space-y-2">
-                  {expenses
+                  {filteredExpenses
                     .filter((e) => !isPartiallyPaid(e))
                     .map((e) => (
                       <ExpenseItem
@@ -379,13 +429,13 @@ export default function TripDetail() {
                       />
                     ))}
                 </div>
-                {expenses.some((e) => isPartiallyPaid(e)) && (
+                {filteredExpenses.some((e) => isPartiallyPaid(e)) && (
                   <div>
                     <p className="text-sm font-medium text-amber-700 mb-2">
                       Upcoming / Pending
                     </p>
                     <div className="space-y-2">
-                      {expenses
+                      {filteredExpenses
                         .filter((e) => isPartiallyPaid(e))
                         .map((e) => (
                           <ExpenseItem
@@ -542,6 +592,16 @@ export default function TripDetail() {
         onClose={() => setCommentsExpense(null)}
         expense={commentsExpense}
         user={user}
+      />
+
+      <TrashDialog
+        open={showTrash}
+        onClose={() => setShowTrash(false)}
+        expenses={deletedExpenses}
+        members={members}
+        subgroups={subgroups}
+        currencySymbol={sym}
+        onChanged={loadData}
       />
     </div>
   );
