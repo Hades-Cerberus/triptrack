@@ -38,14 +38,18 @@ export default function Splash() {
           >
             Welcome!
           </motion.h1>
-          <div className="relative h-16 w-16">
+          <div className="relative h-16 w-full overflow-hidden">
             {VEHICLES.map((Icon, i) => (
               <motion.div
                 key={i}
                 className="absolute inset-0 flex items-center justify-center text-primary"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: idx === i ? 1 : 0 }}
-                transition={{ duration: 0.4, ease: "easeInOut" }}
+                initial={{ x: "-120%", opacity: 0 }}
+                animate={
+                  idx === i
+                    ? { x: "120%", opacity: 1 }
+                    : { x: "-120%", opacity: 0 }
+                }
+                transition={{ duration: STEP_MS / 1000, ease: "easeInOut" }}
               >
                 <Icon className="w-14 h-14" strokeWidth={1.75} />
               </motion.div>
