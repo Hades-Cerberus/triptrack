@@ -56,15 +56,37 @@ export default function JoinTrip() {
         (!existing[0].status || existing[0].status === "claimed");
 
       if (!alreadyMember) {
-        await base44.entities.TripMember.create({
+        const myName = (user.display_name || user.full_name || "").trim().toLowerCase();
+        const myEmail = (user.email || "").trim().toLowerCase();
+
+        const invited = await base44.entities.TripMember.filter({
           trip_id: found.id,
-          user_id: user.id,
-          user_name: user.display_name || user.full_name || user.email,
-          user_email: user.email,
-          avatar_url: user.avatar_url || null,
-          role: "member",
-          status: "claimed",
+          status: "invited",
         });
+        const matched = invited.find((m) => {
+          const e = (m.user_email || "").trim().toLowerCase();
+          const n = (m.user_name || "").trim().toLowerCase();
+          return (myEmail && e === myEmail) || (myName && n === myName);
+        });
+
+        if (matched) {
+          await base44.entities.TripMember.update(matched.id, {
+            status: "claimed",
+            user_id: user.id,
+            user_email: user.email,
+            avatar_url: user.avatar_url || null,
+          });
+        } else {
+          await base44.entities.TripMember.create({
+            trip_id: found.id,
+            user_id: user.id,
+            user_name: user.display_name || user.full_name || user.email,
+            user_email: user.email,
+            avatar_url: user.avatar_url || null,
+            role: "member",
+            status: "claimed",
+          });
+        }
       }
 
       setStep("joined");
