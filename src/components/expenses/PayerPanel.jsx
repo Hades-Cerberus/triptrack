@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { Plus, X } from "lucide-react";
 import MemberAvatar from "@/components/trips/MemberAvatar";
 import { Input } from "@/components/ui/input";
@@ -9,9 +9,19 @@ export default function PayerPanel({
   onPayersChange,
   totalPaid,
   currencySymbol,
+  onAddGuest,
 }) {
   const sym = currencySymbol || "$";
+  const [guestName, setGuestName] = useState("");
   const payerIds = Object.keys(payers);
+
+  const addGuest = () => {
+    const name = guestName.trim();
+    if (!name || !onAddGuest) return;
+    const m = onAddGuest(name);
+    if (m) onPayersChange({ ...payers, [m.user_id]: 0 });
+    setGuestName("");
+  };
   const sumPaid = payerIds.reduce((s, id) => s + (Number(payers[id]) || 0), 0);
   const remaining = round2((totalPaid || 0) - sumPaid);
   const balanced = Math.abs(remaining) < 0.01;
@@ -87,6 +97,25 @@ export default function PayerPanel({
           {sym}{sumPaid.toFixed(2)} / {sym}{(totalPaid || 0).toFixed(2)}
         </span>
       </div>
+      {onAddGuest && (
+        <div className="flex gap-2">
+          <Input
+            placeholder="Add a friend by name…"
+            value={guestName}
+            onChange={(e) => setGuestName(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && addGuest()}
+            className="flex-1 h-9"
+          />
+          <button
+            type="button"
+            onClick={addGuest}
+            disabled={!guestName.trim()}
+            className="shrink-0 flex items-center gap-1 px-3 h-9 rounded-lg bg-primary text-primary-foreground text-sm font-medium disabled:opacity-50"
+          >
+            <Plus className="w-3.5 h-3.5" /> Add
+          </button>
+        </div>
+      )}
     </div>
   );
 }

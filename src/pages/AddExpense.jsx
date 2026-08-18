@@ -33,6 +33,10 @@ import {
 } from "@/components/ui/select";
 import { CURRENCIES, getCurrency } from "@/lib/currencies";
 import { DEFAULT_CATEGORIES } from "@/lib/defaultCategories";
+import {
+  isParticipantMember,
+  generateGuestUserId,
+} from "@/lib/splitCalculator";
 
 function round2(n) {
   return Math.round((n + Number.EPSILON) * 100) / 100;
@@ -78,6 +82,46 @@ export default function AddExpense() {
   const [deleting, setDeleting] = useState(false);
   const { toast } = useToast();
 
+  // Create a no-signup guest member on the fly (used by Split/Payer panels).
+  // Returns the optimistic member so the caller can append its user_id immediately.
+  const createGuestMember = (name) => {
+    const clean = name.trim();
+    if (!clean) return null;
+    const uid = generateGuestUserId();
+    const tempMember = {
+      id: `temp_${Date.now()}`,
+      trip_id: id,
+      user_id: uid,
+      user_name: clean,
+      role: "member",
+      status: "guest",
+    };
+    setMembers((prev) => [...prev, tempMember]);
+    base44.entities.TripMember
+      .create({
+        trip_id: id,
+        user_id: uid,
+        user_name: clean,
+        role: "member",
+        status: "guest",
+      })
+      .then((created) => {
+        setMembers((prev) =>
+          prev.map((m) => (m.id === tempMember.id ? created : m))
+        );
+      })
+      .catch((e) => {
+        console.error(e);
+        setMembers((prev) => prev.filter((m) => m.id !== tempMember.id));
+        toast({
+          title: "Could not add friend",
+          description: "Please try again.",
+          variant: "destructive",
+        });
+      });
+    return tempMember;
+  };
+
   useEffect(() => {
     (async () => {
       try {
@@ -91,9 +135,7 @@ export default function AddExpense() {
           base44.entities.TripMember.filter({ trip_id: id }),
         ]);
         setSubgroups(sgs);
-        setMembers(
-          mbs.filter((m) => m.user_id && (!m.status || m.status === "claimed"))
-        );
+        setMembers(mbs.filter(isParticipantMember));
         if (expenseId) {
           const exp = await base44.entities.Expense.get(expenseId);
           const partial = exp.payment_status === "partial" || exp.payment_status === "pending";
@@ -706,6 +748,7 @@ export default function AddExpense() {
               onPayersChange={setPayers}
               totalPaid={masterPaid}
               currencySymbol={tripSym}
+              onAddGuest={createGuestMember}
             />
           ) : (
             <p className="text-sm text-muted-foreground">
@@ -759,6 +802,7 @@ export default function AddExpense() {
             onExactAmountsChange={setExactAmounts}
             totalAmount={masterPaid}
             currencySymbol={tripSym}
+            onAddGuest={createGuestMember}
           />
         </div>
 

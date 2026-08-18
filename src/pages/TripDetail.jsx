@@ -27,6 +27,7 @@ import {
   isPartiallyPaid,
   isActive,
   isSoftDeleted,
+  isParticipantMember,
 } from "@/lib/splitCalculator";
 import SplitSummary from "@/components/splits/SplitSummary";
 import ExportDialog from "@/components/export/ExportDialog";
@@ -312,7 +313,7 @@ export default function TripDetail() {
             <div className="flex items-center gap-4 mt-2 text-sm text-white/90">
               <span className="flex items-center gap-1">
                 <Users className="w-3.5 h-3.5" />
-                {members.filter((m) => !m.status || m.status === "claimed").length} members
+                {members.filter(isParticipantMember).length} members
               </span>
               <span className="flex items-center gap-1">
                 <Tag className="w-3.5 h-3.5" />

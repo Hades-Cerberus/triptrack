@@ -3,6 +3,7 @@ import {
   Crown,
   Shield,
   UserPlus,
+  User,
   Trash2,
   Loader2,
 } from "lucide-react";
@@ -10,6 +11,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
+import {
+  isParticipantMember,
+  generateGuestUserId,
+} from "@/lib/splitCalculator";
 import MemberList from "@/components/trips/MemberList";
 import MemberMenu from "@/components/trips/MemberMenu";
 import MemberAvatar from "@/components/trips/MemberAvatar";
@@ -18,6 +23,8 @@ export default function MemberManager({ tripId, members, currentMember, onChange
   const [newName, setNewName] = useState("");
   const [newEmail, setNewEmail] = useState("");
   const [adding, setAdding] = useState(false);
+  const [guestName, setGuestName] = useState("");
+  const [addingGuest, setAddingGuest] = useState(false);
   const [busyId, setBusyId] = useState(null);
   const { toast } = useToast();
 
@@ -60,6 +67,44 @@ export default function MemberManager({ tripId, members, currentMember, onChange
     setAdding(false);
   };
 
+  const handleAddGuest = async () => {
+    const name = guestName.trim();
+    if (!name) return;
+    const uid = generateGuestUserId();
+    const tempMember = {
+      id: `temp_${Date.now()}`,
+      trip_id: tripId,
+      user_id: uid,
+      user_name: name,
+      role: "member",
+      status: "guest",
+    };
+    onOptimisticMembers?.((prev) => [...prev, tempMember]);
+    setGuestName("");
+    setAddingGuest(true);
+    try {
+      await base44.entities.TripMember.create({
+        trip_id: tripId,
+        user_id: uid,
+        user_name: name,
+        role: "member",
+        status: "guest",
+      });
+      onChanged();
+    } catch (e) {
+      console.error(e);
+      onOptimisticMembers?.((prev) =>
+        prev.filter((m) => m.id !== tempMember.id)
+      );
+      toast({
+        title: "Could not add friend",
+        description: "Please try again.",
+        variant: "destructive",
+      });
+    }
+    setAddingGuest(false);
+  };
+
   const handleRemove = async (m) => {
     const prevMembers = members;
     onOptimisticMembers?.((prev) => prev.filter((x) => x.id !== m.id));
@@ -84,7 +129,7 @@ export default function MemberManager({ tripId, members, currentMember, onChange
   }
 
   const pending = members.filter((m) => m.status === "pending" || m.status === "invited");
-  const claimed = members.filter((m) => !m.status || m.status === "claimed");
+  const claimed = members.filter(isParticipantMember);
 
   return (
     <div className="space-y-5">
@@ -115,6 +160,35 @@ export default function MemberManager({ tripId, members, currentMember, onChange
           />
           <Button onClick={handleAdd} disabled={adding || !newName.trim()} size="sm" className="h-9">
             {adding ? <Loader2 className="w-4 h-4 animate-spin" /> : "Add"}
+          </Button>
+        </div>
+      </div>
+
+      {/* Add a friend without sign-up */}
+      <div className="p-4 rounded-xl bg-card border border-border space-y-3">
+        <div className="flex items-center gap-2 text-sm font-medium text-foreground">
+          <User className="w-4 h-4 text-primary" />
+          Add a friend (no sign-up)
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Add someone by name only. They can pay and share costs as a guest —
+          no account needed.
+        </p>
+        <div className="flex gap-2">
+          <Input
+            placeholder="Friend's name"
+            value={guestName}
+            onChange={(e) => setGuestName(e.target.value)}
+            className="flex-1"
+            onKeyDown={(e) => e.key === "Enter" && handleAddGuest()}
+          />
+          <Button
+            onClick={handleAddGuest}
+            disabled={addingGuest || !guestName.trim()}
+            size="sm"
+            className="h-9"
+          >
+            {addingGuest ? <Loader2 className="w-4 h-4 animate-spin" /> : "Add"}
           </Button>
         </div>
       </div>
@@ -184,6 +258,11 @@ export default function MemberManager({ tripId, members, currentMember, onChange
             {m.role === "co_admin" && (
               <span className="flex items-center gap-1 text-xs font-medium text-accent bg-accent/10 px-2 py-1 rounded-full">
                 <Shield className="w-3 h-3" /> Co-admin
+              </span>
+            )}
+            {m.status === "guest" && (
+              <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground bg-muted px-2 py-1 rounded-full">
+                <User className="w-3 h-3" /> Guest
               </span>
             )}
             <MemberMenu
