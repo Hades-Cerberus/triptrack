@@ -164,15 +164,15 @@
     "paid_by"
   ],
   "rls": {
-    "create": null,
-    "read": null,
-    "update": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
       "$or": [
         {
-          "created_by_id": "{{user.id}}"
-        },
-        {
-          "data.paid_by": "{{user.id}}"
+          "data.member_user_ids": "{{user.id}}"
         },
         {
           "user_condition": {
@@ -181,20 +181,15 @@
         }
       ]
     },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
     "delete": {
-      "$or": [
-        {
-          "created_by_id": "{{user.id}}"
-        },
-        {
-          "data.paid_by": "{{user.id}}"
-        },
-        {
-          "user_condition": {
-            "role": "admin"
-          }
-        }
-      ]
+      "user_condition": {
+        "role": "admin"
+      }
     }
   }
 }
