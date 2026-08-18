@@ -3,6 +3,7 @@ import { Tag, Plus, Trash2, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { base44 } from "@/api/base44Client";
+import { isParticipantMember } from "@/lib/splitCalculator";
 
 const COLORS = ["orange", "blue", "green", "yellow", "pink", "purple", "teal"];
 const COLOR_MAP = {
@@ -21,9 +22,7 @@ export default function SubgroupManager({ subgroups, tripId, members, onChanged 
   const [loading, setLoading] = useState(false);
   const [expandedId, setExpandedId] = useState(null);
 
-  const claimedMembers = members.filter(
-    (m) => m.user_id && (!m.status || m.status === "claimed")
-  );
+  const claimedMembers = members.filter(isParticipantMember);
 
   const handleAdd = async () => {
     if (!name.trim()) return;

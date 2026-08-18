@@ -5,6 +5,22 @@
 //   expense.split_between (if non-empty) -> subgroup.member_ids -> all trip members
 // Paid amounts feed current balances; pending amounts are tracked separately as upcoming.
 
+// A trip member that participates in splits/payments: registered (claimed) or a
+// no-signup "guest" with a synthetic user_id. Excludes pending/invited placeholders.
+export function isParticipantMember(m) {
+  return (
+    !!m.user_id &&
+    (!m.status || m.status === "claimed" || m.status === "guest")
+  );
+}
+
+// Stable synthetic id for no-signup guest members so split_between/shares/payers
+// (keyed on user_id) keep working without changes.
+export function generateGuestUserId() {
+  if (typeof crypto !== "undefined" && crypto.randomUUID) return crypto.randomUUID();
+  return "guest_" + Math.random().toString(36).slice(2) + Date.now().toString(36);
+}
+
 export function getAmountPaid(e) {
   const status = e.payment_status || "paid";
   if (status === "pending") return 0;
@@ -84,9 +100,7 @@ export function getPayerMap(expense) {
 }
 
 export function calculateSplits(expenses, members, method, subgroups = []) {
-  members = members.filter(
-    (m) => m.user_id && (!m.status || m.status === "claimed")
-  );
+  members = members.filter(isParticipantMember);
   const active = expenses.filter(isActive);
   const paidTotal = active.reduce((sum, e) => sum + getAmountPaid(e), 0);
   const pendingTotal = active.reduce((sum, e) => sum + getAmountPending(e), 0);

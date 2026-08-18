@@ -6,6 +6,7 @@ import {
   getOweMap,
   getPayerMap,
   isActive,
+  isParticipantMember,
 } from "@/lib/splitCalculator";
 
 function round2(n) {
@@ -16,7 +17,7 @@ function round2(n) {
 function tripPairwiseNet(currentUser, expenses, members, subgroups) {
   const net = {};
   const allMemberIds = members
-    .filter((m) => m.user_id && (!m.status || m.status === "claimed"))
+    .filter(isParticipantMember)
     .map((m) => m.user_id);
 
   expenses.filter(isActive).forEach((e) => {

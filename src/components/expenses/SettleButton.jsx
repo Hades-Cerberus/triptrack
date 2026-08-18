@@ -13,33 +13,40 @@ export default function SettleButton({ from, to, amount, currencySymbol, credito
   const sym = currencySymbol || "$";
 
   const handleSettle = async () => {
-    if (!creditorVpa) {
-      toast({
-        title: "No UPI ID",
-        description: `${to?.user_name || "Recipient"} hasn't added a UPI ID to their profile yet. Ask them to add one, or settle in cash and mark it paid.`,
-        variant: "destructive",
-      });
-      return;
-    }
     setSettling(true);
-    const link = buildUpiLink({
-      vpa: creditorVpa,
-      name: to?.user_name,
-      amount,
-      note: "TripTrack settle",
-    });
-    openUpi(link);
-    // Give the UPI app a moment, then record settlement.
-    setTimeout(async () => {
+    if (creditorVpa) {
+      const link = buildUpiLink({
+        vpa: creditorVpa,
+        name: to?.user_name,
+        amount,
+        note: "TripTrack settle",
+      });
+      openUpi(link);
+      // Give the UPI app a moment, then record settlement.
+      setTimeout(async () => {
+        try {
+          if (onSettled) await onSettled();
+          setDone(true);
+          toast({ title: "Marked as settled" });
+        } catch (e) {
+          console.error(e);
+        }
+        setSettling(false);
+      }, 800);
+    } else {
+      // No UPI ID (e.g. a no-signup guest) — settle outside the app, just mark paid.
       try {
         if (onSettled) await onSettled();
         setDone(true);
-        toast({ title: "Marked as settled" });
+        toast({
+          title: "Marked as settled",
+          description: `Settle ${sym}${amount.toFixed(2)} with ${to?.user_name || "them"} outside the app.`,
+        });
       } catch (e) {
         console.error(e);
       }
       setSettling(false);
-    }, 800);
+    }
   };
 
   if (done) {
@@ -57,7 +64,7 @@ export default function SettleButton({ from, to, amount, currencySymbol, credito
       className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary text-primary-foreground text-xs font-semibold disabled:opacity-60 hover:opacity-90 transition-opacity"
     >
       {settling ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Wallet className="w-3.5 h-3.5" />}
-      Settle {sym}{amount.toFixed(2)}
+      {creditorVpa ? `Settle ${sym}${amount.toFixed(2)}` : `Mark paid ${sym}${amount.toFixed(2)}`}
     </button>
   );
 }

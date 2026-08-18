@@ -1,5 +1,5 @@
 import React from "react";
-import { Crown, Shield, UserPlus } from "lucide-react";
+import { Crown, Shield, UserPlus, User } from "lucide-react";
 import MemberAvatar from "@/components/trips/MemberAvatar";
 
 export default function MemberList({ members }) {
@@ -48,6 +48,11 @@ export default function MemberList({ members }) {
             {isPending && (
               <span className="text-xs text-muted-foreground bg-muted px-2 py-1 rounded-full">
                 Pending
+              </span>
+            )}
+            {m.status === "guest" && (
+              <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground bg-muted px-2 py-1 rounded-full">
+                <User className="w-3 h-3" /> Guest
               </span>
             )}
           </div>
