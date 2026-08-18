@@ -137,8 +137,9 @@ export default function TripDetail() {
   const handleMethodChange = async (method) => {
     if (!canManage) return;
     try {
-      const updated = await base44.entities.Trip.update(trip.id, { split_method: method });
-      setTrip(updated);
+      const res = await base44.functions.invoke("updateTrip", { trip_id: trip.id, payload: { split_method: method } });
+      if (res.status >= 400) throw new Error(res.data?.error || "Failed");
+      setTrip(res.data.record);
     } catch (e) {
       console.error(e);
     }
@@ -146,8 +147,9 @@ export default function TripDetail() {
 
   const handlePaletteChange = async (palette) => {
     try {
-      const updated = await base44.entities.Trip.update(trip.id, { theme_palette: palette });
-      setTrip(updated);
+      const res = await base44.functions.invoke("updateTrip", { trip_id: trip.id, payload: { theme_palette: palette } });
+      if (res.status >= 400) throw new Error(res.data?.error || "Failed");
+      setTrip(res.data.record);
     } catch (e) {
       console.error(e);
     }
@@ -173,8 +175,9 @@ export default function TripDetail() {
     setRegenerating(true);
     try {
       const newCode = Math.random().toString(36).substring(2, 8).toUpperCase();
-      const updated = await base44.entities.Trip.update(trip.id, { invite_code: newCode });
-      setTrip(updated);
+      const res = await base44.functions.invoke("updateTrip", { trip_id: trip.id, payload: { invite_code: newCode } });
+      if (res.status >= 400) throw new Error(res.data?.error || "Failed");
+      setTrip(res.data.record);
       toast({ title: "Invite code regenerated" });
     } catch (e) {
       console.error(e);

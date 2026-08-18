@@ -87,16 +87,20 @@ export default function EditTripDialog({ open, onClose, trip, onSaved }) {
     if (!form.name.trim()) return;
     setLoading(true);
     try {
-      await base44.entities.Trip.update(trip.id, {
-        name: form.name.trim(),
-        destination: form.destination.trim(),
-        description: form.description.trim(),
-        start_date: form.start_date || null,
-        end_date: form.end_date || null,
-        currency: form.currency,
-        currency_symbol: form.currency_symbol,
-        background_image_url: form.background_image_url || null,
+      const res = await base44.functions.invoke("updateTrip", {
+        trip_id: trip.id,
+        payload: {
+          name: form.name.trim(),
+          destination: form.destination.trim(),
+          description: form.description.trim(),
+          start_date: form.start_date || null,
+          end_date: form.end_date || null,
+          currency: form.currency,
+          currency_symbol: form.currency_symbol,
+          background_image_url: form.background_image_url || null,
+        },
       });
+      if (res.status >= 400) throw new Error(res.data?.error || "Failed");
       onSaved();
     } catch (e) {
       console.error(e);

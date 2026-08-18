@@ -135,9 +135,11 @@ export default function MemberMenu({ member, currentMember, members, tripId, onC
     setBusy(true);
     try {
       const { file_url } = await base44.integrations.Core.UploadFile({ file });
-      await base44.entities.Trip.update(tripId, {
-        background_image_url: file_url,
+      const res = await base44.functions.invoke("updateTrip", {
+        trip_id: tripId,
+        payload: { background_image_url: file_url },
       });
+      if (res.status >= 400) throw new Error(res.data?.error || "Failed");
       onChanged();
     } catch (err) {
       console.error(err);
