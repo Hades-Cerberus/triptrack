@@ -26,26 +26,26 @@ export default function Splash() {
     <AnimatePresence>
       {show && (
         <motion.div
-          className="fixed inset-0 z-[100] bg-background flex flex-col items-center justify-center"
+          className="fixed inset-0 z-[100] bg-background flex flex-col items-center"
           initial={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.4, ease: "easeInOut" }}
         >
           <motion.h1
-            className="font-heading font-bold text-4xl text-foreground mb-12"
+            className="font-heading font-bold text-4xl text-foreground mt-24 mb-4"
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, ease: "easeOut" }}
           >
             Welcome!
           </motion.h1>
-          <div className="relative w-48 h-48 flex items-center justify-center">
+          <div className="relative w-screen h-[110vh] flex items-start justify-center -mb-[15vh]">
             {SPLASH_SEQUENCE.map((src, i) => (
               <motion.img
                 key={i}
                 src={src}
                 alt=""
-                className="absolute inset-0 w-full h-full object-contain mix-blend-multiply dark:invert dark:mix-blend-screen"
+                className="absolute top-0 left-1/2 -translate-x-1/2 h-full w-auto max-w-none object-contain"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: idx === i ? 1 : 0 }}
                 transition={{ duration: STEP_MS / 1000, ease: "easeInOut" }}
