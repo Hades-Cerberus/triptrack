@@ -41,159 +41,165 @@ export default function ExpenseItem({
   return (
     <>
       <div
-        className={`flex items-center gap-3 p-3 rounded-xl bg-card border ${
+        className={`p-3 rounded-xl bg-card border ${
           partial ? "border-amber-300 bg-amber-50/40" : "border-border"
         }`}
       >
-        {expense.receipt_url ? (
-          <Image
-            src={expense.receipt_url}
-            alt="Receipt"
-            className="w-12 h-12 rounded-lg object-cover shrink-0"
-            fittingType="fill"
-          />
-        ) : (
-          <div
-            className={`w-12 h-12 rounded-lg flex items-center justify-center shrink-0 ${
-              partial ? "bg-amber-100" : "bg-secondary"
-            }`}
-          >
-            {partial ? (
-              <Clock className="w-5 h-5 text-amber-600" />
-            ) : (
-              <Receipt className="w-5 h-5 text-muted-foreground" />
-            )}
-          </div>
-        )}
-        <div className="flex-1 min-w-0">
-          <p className="font-medium text-foreground truncate">
-            {expense.description}
-          </p>
-          <div className="text-xs text-muted-foreground flex items-center gap-1.5">
-            <MemberAvatar
-              name={expense.paid_by_name}
-              avatarUrl={expense.paid_by_avatar_url}
-              className="w-5 h-5"
-              textClassName="text-[10px]"
+        {/* Top row: icon, title, amount */}
+        <div className="flex items-center gap-3">
+          {expense.receipt_url ? (
+            <Image
+              src={expense.receipt_url}
+              alt="Receipt"
+              className="w-12 h-12 rounded-lg object-cover shrink-0"
+              fittingType="fill"
             />
-            <span className="truncate">
-              {expense.paid_by_name}
-              {subgroupName ? ` · ${subgroupName}` : ""}
-              {expense.due_date &&
-                ` · due ${new Date(expense.due_date).toLocaleDateString("en", {
-                  month: "short",
-                  day: "numeric",
-                })}`}
-            </span>
+          ) : (
+            <div
+              className={`w-12 h-12 rounded-lg flex items-center justify-center shrink-0 ${
+                partial ? "bg-amber-100" : "bg-secondary"
+              }`}
+            >
+              {partial ? (
+                <Clock className="w-5 h-5 text-amber-600" />
+              ) : (
+                <Receipt className="w-5 h-5 text-muted-foreground" />
+              )}
+            </div>
+          )}
+          <div className="flex-1 min-w-0">
+            <p className="font-medium text-foreground line-clamp-2 break-words">
+              {expense.description}
+            </p>
+            <div className="text-xs text-muted-foreground flex items-center gap-1.5 mt-0.5">
+              <MemberAvatar
+                name={expense.paid_by_name}
+                avatarUrl={expense.paid_by_avatar_url}
+                className="w-5 h-5"
+                textClassName="text-[10px]"
+              />
+              <span className="truncate">
+                {expense.paid_by_name}
+                {subgroupName ? ` · ${subgroupName}` : ""}
+                {expense.due_date &&
+                  ` · due ${new Date(expense.due_date).toLocaleDateString("en", {
+                    month: "short",
+                    day: "numeric",
+                  })}`}
+              </span>
+            </div>
           </div>
-        </div>
-        <div className="text-right shrink-0">
-          {partial ? (
-            <>
+          <div className="text-right shrink-0">
+            {partial ? (
+              <>
+                <p className="font-bold text-primary">
+                  {sym}
+                  {paid.toFixed(2)}
+                  <span className="text-xs text-amber-600 font-medium">
+                    {" "}
+                    / {sym}
+                    {(expense.amount || 0).toFixed(2)}
+                  </span>
+                </p>
+                <p className="text-xs text-amber-600 font-medium">
+                  {sym}
+                  {pending.toFixed(2)} pending
+                </p>
+              </>
+            ) : (
               <p className="font-bold text-primary">
                 {sym}
-                {paid.toFixed(2)}
-                <span className="text-xs text-amber-600 font-medium">
-                  {" "}
-                  / {sym}
-                  {(expense.amount || 0).toFixed(2)}
-                </span>
+                {(expense.amount || 0).toFixed(2)}
               </p>
-              <p className="text-xs text-amber-600 font-medium">
-                {sym}
-                {pending.toFixed(2)} pending
+            )}
+            {hasOriginal && (
+              <p className="text-[10px] text-muted-foreground">
+                ≈ {expense.original_amount.toFixed(2)} {expense.original_currency}
               </p>
-            </>
-          ) : (
-            <p className="font-bold text-primary">
-              {sym}
-              {(expense.amount || 0).toFixed(2)}
-            </p>
+            )}
+            {expense.tax > 0 && (
+              <p className="text-[10px] text-muted-foreground">
+                incl. {sym}{expense.tax.toFixed(2)} tax
+              </p>
+            )}
+            {expense.date && (
+              <p className="text-xs text-muted-foreground">
+                {new Date(expense.date).toLocaleDateString("en", {
+                  month: "short",
+                  day: "numeric",
+                })}
+              </p>
+            )}
+          </div>
+        </div>
+        {/* Bottom row: action buttons */}
+        <div className="flex items-center justify-end gap-1 mt-2 pt-2 border-t border-border/60">
+          {onShowComments && (
+            <button
+              onClick={() => onShowComments(expense)}
+              aria-label="Comments"
+              className="shrink-0 min-w-[40px] min-h-[40px] p-2 rounded-lg text-muted-foreground hover:bg-secondary flex items-center justify-center"
+            >
+              <MessageCircle className="w-4 h-4" />
+            </button>
           )}
-          {hasOriginal && (
-            <p className="text-[10px] text-muted-foreground">
-              ≈ {expense.original_amount.toFixed(2)} {expense.original_currency}
-            </p>
+          {onShowHistory && (
+            <button
+              onClick={() => onShowHistory(expense)}
+              aria-label="Edit history"
+              className="shrink-0 min-w-[40px] min-h-[40px] p-2 rounded-lg text-muted-foreground hover:bg-secondary flex items-center justify-center"
+            >
+              <History className="w-4 h-4" />
+            </button>
           )}
-          {expense.tax > 0 && (
-            <p className="text-[10px] text-muted-foreground">
-              incl. {sym}{expense.tax.toFixed(2)} tax
-            </p>
+          {manageable && onEdit && (
+            <button
+              onClick={() => onEdit(expense)}
+              aria-label="Edit expense"
+              className="shrink-0 min-w-[40px] min-h-[40px] p-2 rounded-lg text-muted-foreground hover:bg-secondary flex items-center justify-center"
+            >
+              <Pencil className="w-4 h-4" />
+            </button>
           )}
-          {expense.date && (
-            <p className="text-xs text-muted-foreground">
-              {new Date(expense.date).toLocaleDateString("en", {
-                month: "short",
-                day: "numeric",
-              })}
-            </p>
+          {manageable && onDelete && (
+            <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
+              <AlertDialogTrigger asChild>
+                <button
+                  aria-label="Delete expense"
+                  className="shrink-0 min-w-[40px] min-h-[40px] p-2 rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive flex items-center justify-center"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Delete this expense?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    "{expense.description}" will be moved to trash. You can restore it from the Trash in this trip.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction
+                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                    onClick={() => { setConfirmDelete(false); onDelete(expense); }}
+                  >
+                    Delete
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
+          {partial && (
+            <button
+              onClick={() => setShowPay(true)}
+              aria-label="Record payment"
+              className="shrink-0 min-w-[44px] min-h-[44px] p-2 rounded-lg bg-primary/10 text-primary hover:bg-primary/20 flex items-center justify-center"
+            >
+              <CreditCard className="w-4 h-4" />
+            </button>
           )}
         </div>
-        {onShowComments && (
-          <button
-            onClick={() => onShowComments(expense)}
-            aria-label="Comments"
-            className="shrink-0 min-w-[40px] min-h-[40px] p-2 rounded-lg text-muted-foreground hover:bg-secondary flex items-center justify-center"
-          >
-            <MessageCircle className="w-4 h-4" />
-          </button>
-        )}
-        {onShowHistory && (
-          <button
-            onClick={() => onShowHistory(expense)}
-            aria-label="Edit history"
-            className="shrink-0 min-w-[40px] min-h-[40px] p-2 rounded-lg text-muted-foreground hover:bg-secondary flex items-center justify-center"
-          >
-            <History className="w-4 h-4" />
-          </button>
-        )}
-        {manageable && onEdit && (
-          <button
-            onClick={() => onEdit(expense)}
-            aria-label="Edit expense"
-            className="shrink-0 min-w-[40px] min-h-[40px] p-2 rounded-lg text-muted-foreground hover:bg-secondary flex items-center justify-center"
-          >
-            <Pencil className="w-4 h-4" />
-          </button>
-        )}
-        {manageable && onDelete && (
-          <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
-            <AlertDialogTrigger asChild>
-              <button
-                aria-label="Delete expense"
-                className="shrink-0 min-w-[40px] min-h-[40px] p-2 rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive flex items-center justify-center"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Delete this expense?</AlertDialogTitle>
-                <AlertDialogDescription>
-                  "{expense.description}" will be moved to trash. You can restore it from the Trash in this trip.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction
-                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                  onClick={() => { setConfirmDelete(false); onDelete(expense); }}
-                >
-                  Delete
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-        )}
-        {partial && (
-          <button
-            onClick={() => setShowPay(true)}
-            aria-label="Record payment"
-            className="shrink-0 min-w-[44px] min-h-[44px] p-2 rounded-lg bg-primary/10 text-primary hover:bg-primary/20 flex items-center justify-center"
-          >
-            <CreditCard className="w-4 h-4" />
-          </button>
-        )}
       </div>
 
       <RecordPaymentDialog
