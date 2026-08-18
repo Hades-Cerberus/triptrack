@@ -32,6 +32,7 @@ import {
   SelectItem,
 } from "@/components/ui/select";
 import { CURRENCIES, getCurrency } from "@/lib/currencies";
+import { DEFAULT_CATEGORIES } from "@/lib/defaultCategories";
 
 function round2(n) {
   return Math.round((n + Number.EPSILON) * 100) / 100;
@@ -202,6 +203,29 @@ export default function AddExpense() {
       console.error(e);
       toast({
         title: "Could not create category",
+        description: "Please try again.",
+        variant: "destructive",
+      });
+    }
+    setCreatingCat(false);
+  };
+
+  const createSuggestion = async (cat) => {
+    setCreatingCat(true);
+    try {
+      const sg = await base44.entities.Subgroup.create({
+        name: cat.name,
+        trip_id: id,
+        member_ids: members.map((m) => m.user_id),
+        color: cat.color,
+        icon: cat.icon,
+      });
+      setSubgroups((prev) => [...prev, sg]);
+      pickSubgroup(sg.id);
+    } catch (e) {
+      console.error(e);
+      toast({
+        title: "Could not add category",
         description: "Please try again.",
         variant: "destructive",
       });
@@ -568,6 +592,22 @@ export default function AddExpense() {
                 }`}
               >
                 {sg.name}
+              </button>
+            ))}
+            {DEFAULT_CATEGORIES.filter(
+              (c) =>
+                !subgroups.some(
+                  (s) => s.name.toLowerCase() === c.name.toLowerCase()
+                )
+            ).map((cat) => (
+              <button
+                key={`sug-${cat.name}`}
+                type="button"
+                disabled={creatingCat}
+                onClick={() => createSuggestion(cat)}
+                className="px-3 py-1.5 rounded-full text-sm font-medium border border-dashed border-muted-foreground/40 text-muted-foreground hover:bg-secondary/60 transition-colors disabled:opacity-50"
+              >
+                + {cat.name}
               </button>
             ))}
             {!showNewCat ? (

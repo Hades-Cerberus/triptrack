@@ -18,6 +18,7 @@ import {
   SelectItem,
 } from "@/components/ui/select";
 import { base44 } from "@/api/base44Client";
+import { DEFAULT_CATEGORIES } from "@/lib/defaultCategories";
 
 const CURRENCIES = [
   { code: "USD", symbol: "$" },
@@ -68,6 +69,15 @@ export default function CreateTripDialog({ open, onClose, onCreated, user }) {
         user_email: user.email,
         role: "admin",
       });
+      await base44.entities.Subgroup.bulkCreate(
+        DEFAULT_CATEGORIES.map((c) => ({
+          name: c.name,
+          trip_id: trip.id,
+          color: c.color,
+          icon: c.icon,
+          member_ids: [user.id],
+        }))
+      );
       onCreated(trip);
       setForm({
         name: "",
