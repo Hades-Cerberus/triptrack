@@ -56,29 +56,9 @@ export default function CreateTripDialog({ open, onClose, onCreated, user }) {
     if (!form.name.trim()) return;
     setLoading(true);
     try {
-      const inviteCode = Math.random().toString(36).substring(2, 8).toUpperCase();
-      const trip = await base44.entities.Trip.create({
-        ...form,
-        split_method: "equal",
-        invite_code: inviteCode,
-      });
-      await base44.entities.TripMember.create({
-        trip_id: trip.id,
-        user_id: user.id,
-        user_name: user.display_name || user.full_name || user.email,
-        user_email: user.email,
-        role: "admin",
-      });
-      await base44.entities.Subgroup.bulkCreate(
-        DEFAULT_CATEGORIES.map((c) => ({
-          name: c.name,
-          trip_id: trip.id,
-          color: c.color,
-          icon: c.icon,
-          member_ids: [user.id],
-        }))
-      );
-      onCreated(trip);
+      const res = await base44.functions.invoke("createTrip", form);
+      if (res.status >= 400) throw new Error(res.data?.error || "Failed to create trip");
+      onCreated(res.data.trip);
       setForm({
         name: "",
         destination: "",

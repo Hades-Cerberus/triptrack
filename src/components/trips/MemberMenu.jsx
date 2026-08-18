@@ -81,7 +81,13 @@ export default function MemberMenu({ member, currentMember, members, tripId, onC
     if (newRole === member.role) return;
     setBusy(true);
     try {
-      await base44.entities.TripMember.update(member.id, { role: newRole });
+      const res = await base44.functions.invoke("manageTripMember", {
+        action: "set_role",
+        trip_id: tripId,
+        member_id: member.id,
+        role: newRole,
+      });
+      if (res.status >= 400) throw new Error(res.data?.error || "Failed");
       onChanged();
     } catch (e) {
       console.error(e);
@@ -93,7 +99,12 @@ export default function MemberMenu({ member, currentMember, members, tripId, onC
     if (!window.confirm(`Remove ${member.user_name} from this trip?`)) return;
     setBusy(true);
     try {
-      await base44.entities.TripMember.delete(member.id);
+      const res = await base44.functions.invoke("manageTripMember", {
+        action: "remove",
+        trip_id: tripId,
+        member_id: member.id,
+      });
+      if (res.status >= 400) throw new Error(res.data?.error || "Failed");
       onChanged();
     } catch (e) {
       console.error(e);
@@ -105,7 +116,12 @@ export default function MemberMenu({ member, currentMember, members, tripId, onC
     if (!window.confirm("Leave this trip?")) return;
     setBusy(true);
     try {
-      await base44.entities.TripMember.delete(member.id);
+      const res = await base44.functions.invoke("manageTripMember", {
+        action: "leave",
+        trip_id: tripId,
+        member_id: member.id,
+      });
+      if (res.status >= 400) throw new Error(res.data?.error || "Failed");
       navigate("/");
     } catch (e) {
       console.error(e);
@@ -133,9 +149,13 @@ export default function MemberMenu({ member, currentMember, members, tripId, onC
     if (!name.trim()) return;
     setBusy(true);
     try {
-      await base44.entities.TripMember.update(member.id, {
-        user_name: name.trim(),
+      const res = await base44.functions.invoke("manageTripMember", {
+        action: "set_name",
+        trip_id: tripId,
+        member_id: member.id,
+        name: name.trim(),
       });
+      if (res.status >= 400) throw new Error(res.data?.error || "Failed");
       setEditOpen(false);
       onChanged();
     } catch (e) {

@@ -1,5 +1,4 @@
 import { base44 } from "@/api/base44Client";
-import { logExpenseEdit } from "@/lib/expenseHistory";
 
 const QUEUE_KEY = "tripspend:expenseQueue";
 const PENDING_KEY = "tripspend:pendingCreates";
@@ -49,9 +48,9 @@ export function isNetworkError(e) {
 export async function tryCreate(data) {
   if (navigator.onLine) {
     try {
-      const rec = await base44.entities.Expense.create(data);
-      await logExpenseEdit("create", null, rec);
-      return { status: "synced", record: rec };
+      const res = await base44.functions.invoke("createExpense", data);
+      if (res.status >= 400) throw new Error(res.data?.error || "Failed to create expense");
+      return { status: "synced", record: res.data.record };
     } catch (e) {
       if (!isNetworkError(e)) throw e;
     }
@@ -64,33 +63,33 @@ export async function tryCreate(data) {
   return { status: "pending", tempId };
 }
 
-export async function tryUpdate(id, data, prev) {
+export async function tryUpdate(id, data) {
   if (navigator.onLine) {
     try {
-      const rec = await base44.entities.Expense.update(id, data);
-      await logExpenseEdit("update", prev, rec);
-      return { status: "synced", record: rec };
+      const res = await base44.functions.invoke("updateExpense", { expense_id: id, payload: data });
+      if (res.status >= 400) throw new Error(res.data?.error || "Failed to update expense");
+      return { status: "synced", record: res.data.record };
     } catch (e) {
       if (!isNetworkError(e)) throw e;
     }
   }
-  queue = [...queue, { op: "update", id, data, prev }];
+  queue = [...queue, { op: "update", id, data }];
   persist();
   emit();
   return { status: "pending" };
 }
 
-export async function tryDelete(id, prev) {
+export async function tryDelete(id) {
   if (navigator.onLine) {
     try {
-      await base44.entities.Expense.delete(id);
-      await logExpenseEdit("delete", prev, null);
+      const res = await base44.functions.invoke("deleteExpense", { expense_id: id });
+      if (res.status >= 400) throw new Error(res.data?.error || "Failed to delete expense");
       return { status: "synced" };
     } catch (e) {
       if (!isNetworkError(e)) throw e;
     }
   }
-  queue = [...queue, { op: "delete", id, prev }];
+  queue = [...queue, { op: "delete", id }];
   persist();
   emit();
   return { status: "pending" };
@@ -106,15 +105,15 @@ export async function processQueue() {
   for (const item of queue) {
     try {
       if (item.op === "create") {
-        const rec = await base44.entities.Expense.create(item.data);
-        await logExpenseEdit("create", null, rec);
+        const res = await base44.functions.invoke("createExpense", item.data);
+        if (res.status >= 400) throw new Error(res.data?.error || "Failed");
         pendingCreates = pendingCreates.filter((p) => p._pendingId !== item.tempId);
       } else if (item.op === "update") {
-        const rec = await base44.entities.Expense.update(item.id, item.data);
-        await logExpenseEdit("update", item.prev, rec);
+        const res = await base44.functions.invoke("updateExpense", { expense_id: item.id, payload: item.data });
+        if (res.status >= 400) throw new Error(res.data?.error || "Failed");
       } else if (item.op === "delete") {
-        await base44.entities.Expense.delete(item.id);
-        await logExpenseEdit("delete", item.prev, null);
+        const res = await base44.functions.invoke("deleteExpense", { expense_id: item.id });
+        if (res.status >= 400) throw new Error(res.data?.error || "Failed");
       }
       processed++;
     } catch (e) {

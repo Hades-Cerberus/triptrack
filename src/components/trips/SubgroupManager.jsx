@@ -28,13 +28,14 @@ export default function SubgroupManager({ subgroups, tripId, members, onChanged 
     if (!name.trim()) return;
     setLoading(true);
     try {
-      await base44.entities.Subgroup.create({
+      const res = await base44.functions.invoke("createSubgroup", {
         name: name.trim(),
         trip_id: tripId,
         color,
         icon: "Tag",
         member_ids: claimedMembers.map((m) => m.user_id),
       });
+      if (res.status >= 400) throw new Error(res.data?.error || "Failed");
       setName("");
       onChanged();
     } catch (e) {

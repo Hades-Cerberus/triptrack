@@ -54,14 +54,12 @@ export default function ExpenseComments({ open, onClose, expense, user }) {
     if (!t || !user) return;
     setSending(true);
     try {
-      await base44.entities.ExpenseComment.create({
+      const res = await base44.functions.invoke("createExpenseComment", {
         expense_id: expense.id,
         trip_id: expense.trip_id,
-        user_id: user.id,
-        user_name: user.display_name || user.full_name || user.email,
-        avatar_url: user.avatar_url || null,
         text: t,
       });
+      if (res.status >= 400) throw new Error(res.data?.error || "Failed");
       setText("");
     } catch (e) {
       console.error(e);

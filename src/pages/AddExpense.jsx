@@ -97,15 +97,16 @@ export default function AddExpense() {
       status: "guest",
     };
     setMembers((prev) => [...prev, tempMember]);
-    base44.entities.TripMember
-      .create({
+    base44.functions
+      .invoke("manageTripMember", {
+        action: "add_guest",
         trip_id: id,
+        name: clean,
         user_id: uid,
-        user_name: clean,
-        role: "member",
-        status: "guest",
       })
-      .then((created) => {
+      .then((res) => {
+        if (res.status >= 400) throw new Error(res.data?.error || "Failed");
+        const created = res.data.member;
         setMembers((prev) =>
           prev.map((m) => (m.id === tempMember.id ? created : m))
         );
@@ -230,13 +231,15 @@ export default function AddExpense() {
     if (!name) return;
     setCreatingCat(true);
     try {
-      const sg = await base44.entities.Subgroup.create({
+      const res = await base44.functions.invoke("createSubgroup", {
         name,
         trip_id: id,
         member_ids: members.map((m) => m.user_id),
         color: "orange",
         icon: "Tag",
       });
+      if (res.status >= 400) throw new Error(res.data?.error || "Failed");
+      const sg = res.data.record;
       setSubgroups((prev) => [...prev, sg]);
       setNewCatName("");
       setShowNewCat(false);
@@ -255,13 +258,15 @@ export default function AddExpense() {
   const createSuggestion = async (cat) => {
     setCreatingCat(true);
     try {
-      const sg = await base44.entities.Subgroup.create({
+      const res = await base44.functions.invoke("createSubgroup", {
         name: cat.name,
         trip_id: id,
         member_ids: members.map((m) => m.user_id),
         color: cat.color,
         icon: cat.icon,
       });
+      if (res.status >= 400) throw new Error(res.data?.error || "Failed");
+      const sg = res.data.record;
       setSubgroups((prev) => [...prev, sg]);
       pickSubgroup(sg.id);
     } catch (e) {

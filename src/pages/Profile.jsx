@@ -95,18 +95,11 @@ export default function Profile() {
         upi_vpa: upiVpa.trim() || null,
       });
       try {
-        await base44.entities.TripMember.updateMany(
-          { user_id: user.id },
-          { $set: { user_name: name.trim(), avatar_url: avatarUrl || null, upi_vpa: upiVpa.trim() || null } }
-        );
-      } catch (e) {
-        console.error(e);
-      }
-      try {
-        await base44.entities.Expense.updateMany(
-          { paid_by: user.id },
-          { $set: { paid_by_name: name.trim(), paid_by_avatar_url: avatarUrl || null } }
-        );
+        await base44.functions.invoke("updateMyMemberProfile", {
+          user_name: name.trim(),
+          avatar_url: avatarUrl || null,
+          upi_vpa: upiVpa.trim() || null,
+        });
       } catch (e) {
         console.error(e);
       }

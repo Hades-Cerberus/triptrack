@@ -47,13 +47,13 @@ export default function MemberManager({ tripId, members, currentMember, onChange
     setNewEmail("");
     setAdding(true);
     try {
-      await base44.entities.TripMember.create({
+      const res = await base44.functions.invoke("manageTripMember", {
+        action: "add_invited",
         trip_id: tripId,
-        user_name: tempMember.user_name,
-        user_email: tempMember.user_email || undefined,
-        role: "member",
-        status: "invited",
+        name: tempMember.user_name,
+        email: tempMember.user_email || null,
       });
+      if (res.status >= 400) throw new Error(res.data?.error || "Failed");
       onChanged();
     } catch (e) {
       console.error(e);
@@ -83,13 +83,13 @@ export default function MemberManager({ tripId, members, currentMember, onChange
     setGuestName("");
     setAddingGuest(true);
     try {
-      await base44.entities.TripMember.create({
+      const res = await base44.functions.invoke("manageTripMember", {
+        action: "add_guest",
         trip_id: tripId,
+        name,
         user_id: uid,
-        user_name: name,
-        role: "member",
-        status: "guest",
       });
+      if (res.status >= 400) throw new Error(res.data?.error || "Failed");
       onChanged();
     } catch (e) {
       console.error(e);
@@ -110,7 +110,12 @@ export default function MemberManager({ tripId, members, currentMember, onChange
     onOptimisticMembers?.((prev) => prev.filter((x) => x.id !== m.id));
     setBusyId(m.id);
     try {
-      await base44.entities.TripMember.delete(m.id);
+      const res = await base44.functions.invoke("manageTripMember", {
+        action: "remove",
+        trip_id: tripId,
+        member_id: m.id,
+      });
+      if (res.status >= 400) throw new Error(res.data?.error || "Failed");
       onChanged();
     } catch (e) {
       console.error(e);

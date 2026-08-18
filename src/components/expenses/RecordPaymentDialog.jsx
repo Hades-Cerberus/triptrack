@@ -48,7 +48,11 @@ export default function RecordPaymentDialog({
     onClose();
     setSaving(true);
     try {
-      await base44.entities.Expense.update(expense.id, patch);
+      const res = await base44.functions.invoke("updateExpense", {
+        expense_id: expense.id,
+        payload: patch,
+      });
+      if (res.status >= 400) throw new Error(res.data?.error || "Failed");
       onChanged();
     } catch (e) {
       console.error(e);

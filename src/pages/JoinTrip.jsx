@@ -37,60 +37,15 @@ export default function JoinTrip() {
     setLoading(true);
     setError("");
     try {
-      const allTrips = await base44.entities.Trip.list();
-      const found = allTrips.find(
-        (t) => t.invite_code?.toUpperCase() === codeVal.trim().toUpperCase()
-      );
-      if (!found) {
-        setError("No trip found with that code.");
+      const res = await base44.functions.invoke("joinTrip", { code: codeVal.trim() });
+      if (res.status >= 400) {
+        setError(res.data?.error || "Could not join the trip. Please try again.");
         setLoading(false);
         return;
       }
-
-      const existing = await base44.entities.TripMember.filter({
-        trip_id: found.id,
-        user_id: user.id,
-      });
-      const alreadyMember =
-        existing.length > 0 &&
-        (!existing[0].status || existing[0].status === "claimed");
-
-      if (!alreadyMember) {
-        const myName = (user.display_name || user.full_name || "").trim().toLowerCase();
-        const myEmail = (user.email || "").trim().toLowerCase();
-
-        const invited = await base44.entities.TripMember.filter({
-          trip_id: found.id,
-          status: "invited",
-        });
-        const matched = invited.find((m) => {
-          const e = (m.user_email || "").trim().toLowerCase();
-          const n = (m.user_name || "").trim().toLowerCase();
-          return (myEmail && e === myEmail) || (myName && n === myName);
-        });
-
-        if (matched) {
-          await base44.entities.TripMember.update(matched.id, {
-            status: "claimed",
-            user_id: user.id,
-            user_email: user.email,
-            avatar_url: user.avatar_url || null,
-          });
-        } else {
-          await base44.entities.TripMember.create({
-            trip_id: found.id,
-            user_id: user.id,
-            user_name: user.display_name || user.full_name || user.email,
-            user_email: user.email,
-            avatar_url: user.avatar_url || null,
-            role: "member",
-            status: "claimed",
-          });
-        }
-      }
-
+      const tripId = res.data.trip_id;
       setStep("joined");
-      setTimeout(() => navigate(`/trip/${found.id}`), 1000);
+      setTimeout(() => navigate(`/trip/${tripId}`), 1000);
     } catch (e) {
       console.error(e);
       setError("Could not join the trip. Please try again.");
