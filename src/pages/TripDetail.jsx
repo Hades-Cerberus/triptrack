@@ -336,7 +336,7 @@ export default function TripDetail() {
               <button
                 key={t.id}
                 onClick={() => setTab(t.id)}
-                className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-colors ${
+                className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap shrink-0 transition-colors ${
                   tab === t.id
                     ? "bg-primary text-primary-foreground"
                     : "bg-card text-muted-foreground border border-border"

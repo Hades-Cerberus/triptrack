@@ -31,14 +31,15 @@ export default function Splash() {
           exit={{ opacity: 0 }}
           transition={{ duration: 0.4, ease: "easeInOut" }}
         >
-          <motion.h1
-            className="font-heading font-bold text-4xl text-foreground mt-24 mb-4"
+          <motion.div
+            className="font-heading font-bold text-4xl text-foreground mt-24 mb-4 text-center leading-tight"
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, ease: "easeOut" }}
           >
-            Welcome!
-          </motion.h1>
+            <span className="block text-2xl font-medium text-muted-foreground">Welcome to</span>
+            <span className="block">Trip Track</span>
+          </motion.div>
           <div className="relative w-screen h-[110vh] flex items-start justify-center -mb-[15vh]">
             {SPLASH_SEQUENCE.map((src, i) => (
               <motion.img
