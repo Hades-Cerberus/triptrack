@@ -25,6 +25,7 @@ export default async function(req) {
       action: 'delete',
       previous_snapshot: stripBuiltins(expense),
       new_snapshot: null,
+      member_user_ids: expense.member_user_ids || [],
     });
     return Response.json({ ok: true, expenseId });
   } catch (error) {

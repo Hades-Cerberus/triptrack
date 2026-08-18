@@ -57,6 +57,7 @@ export default async function(req) {
       action: 'undo',
       previous_snapshot: null,
       new_snapshot: { undone_log_id: log.id },
+      member_user_ids: log.member_user_ids || [],
     });
     return Response.json({ ok: true, ...result });
   } catch (error) {

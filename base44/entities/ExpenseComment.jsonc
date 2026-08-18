@@ -25,6 +25,14 @@
     "text": {
       "type": "string",
       "title": "Comment Text"
+    },
+    "member_user_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "title": "Trip Member User IDs (denormalized for read scoping)",
+      "default": []
     }
   },
   "required": [

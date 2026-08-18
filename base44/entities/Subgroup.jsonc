@@ -26,6 +26,14 @@
         "type": "string"
       },
       "title": "Member User IDs"
+    },
+    "member_user_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "title": "Trip Member User IDs (denormalized for read scoping)",
+      "default": []
     }
   },
   "required": [

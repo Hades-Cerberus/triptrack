@@ -25,6 +25,7 @@ export default async function(req) {
       action: 'undo',
       previous_snapshot: stripBuiltins(expense),
       new_snapshot: stripBuiltins(restored),
+      member_user_ids: expense.member_user_ids || [],
     });
     return Response.json({ ok: true, record: restored });
   } catch (error) {

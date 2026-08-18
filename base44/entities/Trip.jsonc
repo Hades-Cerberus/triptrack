@@ -68,6 +68,14 @@
       "default": "mint",
       "title": "Theme Palette"
     },
+    "member_user_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "title": "Member User IDs (denormalized for read scoping)",
+      "default": []
+    },
     "soft_deleted": {
       "type": "boolean",
       "title": "Soft Deleted",

@@ -8,10 +8,7 @@ export default async function(req) {
     const userId = user.id;
     const sr = base44.asServiceRole;
 
-    // 1. Expenses the user recorded (paid_by) on any trip.
-    await sr.entities.Expense.deleteMany({ paid_by: userId });
-
-    // 2. Trips the user owns: delete their full data graph in dependency order.
+    // 1. Trips the user owns: delete their full data graph in dependency order.
     const myTrips = await sr.entities.Trip.filter({ created_by_id: userId });
     const myTripIds = myTrips.map((t) => t.id);
     if (myTripIds.length) {

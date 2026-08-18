@@ -1,0 +1,42 @@
+{
+  "name": "Sync Trip Membership",
+  "description": "Recomputes Trip.member_user_ids and propagates it to all child entities whenever a TripMember is created, updated (role/status/user_id change), or deleted \u2014 keeping RLS read scoping in sync automatically.",
+  "trigger": {
+    "config": {
+      "trigger_type": "entity",
+      "entity_name": "TripMember",
+      "events": [
+        "create",
+        "update",
+        "delete"
+      ]
+    },
+    "condition": "${ .trigger.event_type != \"update\" or any((.trigger.changed_fields // [])[]; . == \"user_id\" or . == \"role\" or . == \"status\") }"
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "sync_trip_membership",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "sync_membership": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "syncTripMembership",
+            "args": {
+              "trip_id": "${ .trigger.data.trip_id }"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Sync trip membership",
+            "description": "Recompute member_user_ids"
+          }
+        }
+      }
+    ]
+  }
+}
