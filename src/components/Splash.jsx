@@ -45,7 +45,7 @@ export default function Splash() {
                 key={i}
                 src={src}
                 alt=""
-                className="absolute top-0 left-1/2 -translate-x-1/2 h-full w-auto max-w-none object-contain"
+                className="absolute top-0 left-1/2 -translate-x-1/2 h-full w-auto max-w-none object-contain mix-blend-multiply dark:invert dark:mix-blend-screen"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: idx === i ? 1 : 0 }}
                 transition={{ duration: STEP_MS / 1000, ease: "easeInOut" }}
