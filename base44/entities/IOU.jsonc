@@ -58,7 +58,9 @@
     "amount"
   ],
   "rls": {
-    "create": null,
+    "create": {
+      "data.from_user_id": "{{user.id}}"
+    },
     "read": {
       "$or": [
         {
