@@ -42,8 +42,23 @@
     "text"
   ],
   "rls": {
-    "create": null,
-    "read": null,
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "$or": [
+        {
+          "data.member_user_ids": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
     "update": {
       "created_by_id": "{{user.id}}"
     },
