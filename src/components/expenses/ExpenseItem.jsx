@@ -68,9 +68,18 @@ export default function ExpenseItem({
             </div>
           )}
           <div className="flex-1 min-w-0">
-            <p className="font-medium text-foreground line-clamp-2 break-words">
-              {expense.description}
-            </p>
+            {manageable && onEdit ? (
+              <button
+                onClick={() => onEdit(expense)}
+                className="text-left font-medium text-foreground line-clamp-2 break-words hover:text-primary active:text-primary/80 transition-colors"
+              >
+                {expense.description}
+              </button>
+            ) : (
+              <p className="font-medium text-foreground line-clamp-2 break-words">
+                {expense.description}
+              </p>
+            )}
             <div className="text-xs text-muted-foreground flex items-center gap-1.5 mt-0.5">
               <MemberAvatar
                 name={expense.paid_by_name}
