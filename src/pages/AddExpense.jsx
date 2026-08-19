@@ -33,6 +33,7 @@ import {
 } from "@/components/ui/select";
 import { CURRENCIES, getCurrency } from "@/lib/currencies";
 import { DEFAULT_CATEGORIES } from "@/lib/defaultCategories";
+import { subgroupColorClasses, DEFAULT_SUBGROUP_COLOR } from "@/lib/subgroupColors";
 import {
   isParticipantMember,
   generateGuestUserId,
@@ -235,7 +236,7 @@ export default function AddExpense() {
         name,
         trip_id: id,
         member_ids: members.map((m) => m.user_id),
-        color: "orange",
+        color: DEFAULT_SUBGROUP_COLOR,
         icon: "Tag",
       });
       if (res.status >= 400) throw new Error(res.data?.error || "Failed");
@@ -635,7 +636,7 @@ export default function AddExpense() {
                 className={`px-3 py-1.5 rounded-full text-sm font-medium border transition-colors ${
                   form.subgroup_id === sg.id
                     ? "bg-primary text-primary-foreground border-primary"
-                    : "bg-card border-border text-muted-foreground"
+                    : subgroupColorClasses(sg.color)
                 }`}
               >
                 {sg.name}

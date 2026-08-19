@@ -4,21 +4,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { base44 } from "@/api/base44Client";
 import { isParticipantMember } from "@/lib/splitCalculator";
-
-const COLORS = ["orange", "blue", "green", "yellow", "pink", "purple", "teal"];
-const COLOR_MAP = {
-  orange: "bg-orange-100 text-orange-700 border-orange-200",
-  blue: "bg-blue-100 text-blue-700 border-blue-200",
-  green: "bg-green-100 text-green-700 border-green-200",
-  yellow: "bg-yellow-100 text-yellow-700 border-yellow-200",
-  pink: "bg-pink-100 text-pink-700 border-pink-200",
-  purple: "bg-purple-100 text-purple-700 border-purple-200",
-  teal: "bg-teal-100 text-teal-700 border-teal-200",
-};
+import { SUBGROUP_COLORS, DEFAULT_SUBGROUP_COLOR, subgroupColorClasses } from "@/lib/subgroupColors";
 
 export default function SubgroupManager({ subgroups, tripId, members, onChanged }) {
   const [name, setName] = useState("");
-  const [color, setColor] = useState("orange");
+  const [color, setColor] = useState(DEFAULT_SUBGROUP_COLOR);
   const [loading, setLoading] = useState(false);
   const [expandedId, setExpandedId] = useState(null);
 
@@ -83,14 +73,14 @@ export default function SubgroupManager({ subgroups, tripId, members, onChanged 
         </Button>
       </div>
       <div className="flex gap-2 flex-wrap">
-        {COLORS.map((c) => (
+        {SUBGROUP_COLORS.map((c) => (
           <button
             key={c}
             type="button"
             onClick={() => setColor(c)}
             className={`w-7 h-7 rounded-full border-2 transition-all ${
               color === c ? "ring-2 ring-offset-2 ring-primary scale-110" : ""
-            } ${COLOR_MAP[c]}`}
+            } ${subgroupColorClasses(c)}`}
           />
         ))}
       </div>
@@ -110,7 +100,7 @@ export default function SubgroupManager({ subgroups, tripId, members, onChanged 
           return (
             <div
               key={sg.id}
-              className={`rounded-xl border overflow-hidden ${COLOR_MAP[sg.color] || COLOR_MAP.orange}`}
+              className={`rounded-xl border overflow-hidden ${subgroupColorClasses(sg.color)}`}
             >
               <button
                 onClick={() => setExpandedId(expanded ? null : sg.id)}
