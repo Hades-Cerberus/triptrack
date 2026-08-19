@@ -40,7 +40,11 @@ export default function TrashDialog({ open, onClose, expenses, members, subgroup
     if (!window.confirm("Permanently delete this expense? This cannot be undone.")) return;
     setBusyId(exp.id);
     try {
-      await base44.entities.Expense.delete(exp.id);
+      const res = await base44.functions.invoke("deleteExpense", {
+        expense_id: exp.id,
+        permanent: true,
+      });
+      if (res.status >= 400) throw new Error(res.data?.error || "Failed");
       toast({ title: "Expense permanently deleted" });
       onChanged?.();
     } catch (e) {

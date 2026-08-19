@@ -12,6 +12,24 @@ export default async function(req) {
     if (auth.error) return auth.error;
     const { user, sr, expense } = auth;
 
+    const permanent = Boolean(body?.permanent);
+
+    if (permanent) {
+      // Hard-delete: remove the record entirely (cannot be restored).
+      await sr.entities.Expense.delete(expenseId);
+      await sr.entities.ExpenseEditLog.create({
+        expense_id: expenseId,
+        trip_id: expense.trip_id,
+        actor_id: user.id,
+        actor_name: user.display_name || user.full_name || user.email,
+        action: 'delete',
+        previous_snapshot: stripBuiltins(expense),
+        new_snapshot: null,
+        member_user_ids: expense.member_user_ids || [],
+      });
+      return Response.json({ ok: true, expenseId, permanent: true });
+    }
+
     // Soft-delete so the expense can be restored from Trash.
     await sr.entities.Expense.update(expenseId, {
       soft_deleted: true,
