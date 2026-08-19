@@ -34,6 +34,7 @@ import {
 import { CURRENCIES, getCurrency } from "@/lib/currencies";
 import { DEFAULT_CATEGORIES } from "@/lib/defaultCategories";
 import { subgroupColorClasses, DEFAULT_SUBGROUP_COLOR } from "@/lib/subgroupColors";
+import ExpenseHelperChat from "@/components/expenses/ExpenseHelperChat";
 import {
   isParticipantMember,
   generateGuestUserId,
@@ -453,6 +454,25 @@ export default function AddExpense() {
     setDeleting(false);
   };
 
+  const applyDraft = (draft) => {
+    setForm((f) => ({
+      ...f,
+      description: draft.description || f.description,
+      amount: draft.amount != null ? String(draft.amount) : f.amount,
+      tax: draft.tax ? String(draft.tax) : f.tax,
+      date: draft.date || f.date,
+      subgroup_id: draft.subgroup_id || f.subgroup_id,
+      localCurrency: draft.currency || f.localCurrency,
+    }));
+    if (draft.split_between && draft.split_between.length > 0) setSplitBetween(draft.split_between);
+    if (draft.split_mode) setSplitMode(draft.split_mode);
+    if (draft.multi_payer && draft.payers) {
+      setPayers(draft.payers);
+      setMultiPayer(true);
+    }
+    toast({ title: "Draft applied", description: "Review the form and tap Save." });
+  };
+
   return (
     <div className="min-h-screen bg-background">
       <header
@@ -859,6 +879,13 @@ export default function AddExpense() {
           </AlertDialog>
         )}
       </main>
+      <ExpenseHelperChat
+        tripId={id}
+        trip={trip}
+        members={members}
+        subgroups={subgroups}
+        onApplyDraft={applyDraft}
+      />
       <LineArtFooter />
     </div>
   );
