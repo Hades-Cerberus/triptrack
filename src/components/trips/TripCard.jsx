@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { MapPin, Users, MoreVertical, Pencil, Trash2, LogOut } from "lucide-react";
+import { getPaletteStyle } from "@/lib/tripPalettes";
 import { Image } from "@/components/ui/image";
 import {
   DropdownMenu,
@@ -40,7 +41,7 @@ export default function TripCard({
       whileTap={{ scale: 0.97 }}
       transition={{ type: "spring", stiffness: 400, damping: 22 }}
     >
-      <div className="h-28 bg-gradient-to-br from-primary to-accent relative">
+      <div className="h-28 bg-gradient-to-br from-primary to-accent relative" style={getPaletteStyle(trip.theme_palette)}>
         {trip.cover_image_url && (
           <Image
             src={trip.cover_image_url}

@@ -34,8 +34,10 @@ export default function BottomTabBar() {
                 active ? "text-primary" : "text-muted-foreground"
               }`}
             >
-              <Icon className="w-5 h-5" />
-              <span>{t.label}</span>
+              <span className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-full transition-colors ${active ? "bg-primary/10" : ""}`}>
+                <Icon className="w-5 h-5" />
+                <span>{t.label}</span>
+              </span>
             </Link>
           );
         })}

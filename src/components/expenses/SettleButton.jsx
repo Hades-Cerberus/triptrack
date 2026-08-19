@@ -51,7 +51,7 @@ export default function SettleButton({ from, to, amount, currencySymbol, credito
 
   if (done) {
     return (
-      <span className="flex items-center gap-1 text-green-600 text-xs font-medium">
+      <span className="flex items-center gap-1 text-success text-xs font-medium">
         <Check className="w-3.5 h-3.5" /> Settled
       </span>
     );

@@ -37,12 +37,19 @@ export default function ExpenseItem({
   const partial = isPartiallyPaid(expense);
   const manageable = canManage || (currentUserId && expense.paid_by === currentUserId);
   const hasOriginal = expense.original_currency && expense.original_amount != null;
+  const status = partial ? "partial" : expense.payment_status === "pending" ? "pending" : "paid";
+  const statusStyles = {
+    paid: "bg-success/10 text-success",
+    partial: "bg-primary/10 text-primary",
+    pending: "bg-foreground/10 text-foreground",
+  };
+  const statusLabel = { paid: "Paid", partial: "Partial", pending: "Pending" };
 
   return (
     <>
       <div
         className={`p-3 rounded-xl bg-card border ${
-          partial ? "border-amber-300 bg-amber-50/40" : "border-border"
+          partial ? "border-primary/40 bg-primary/5" : "border-border"
         }`}
       >
         {/* Top row: icon, title, amount */}
@@ -57,11 +64,11 @@ export default function ExpenseItem({
           ) : (
             <div
               className={`w-12 h-12 rounded-lg flex items-center justify-center shrink-0 ${
-                partial ? "bg-amber-100" : "bg-secondary"
+                partial ? "bg-primary/10" : "bg-secondary"
               }`}
             >
               {partial ? (
-                <Clock className="w-5 h-5 text-amber-600" />
+                <Clock className="w-5 h-5 text-primary" />
               ) : (
                 <Receipt className="w-5 h-5 text-muted-foreground" />
               )}
@@ -99,18 +106,21 @@ export default function ExpenseItem({
             </div>
           </div>
           <div className="text-right shrink-0">
+            <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold mb-1 ${statusStyles[status]}`}>
+              {statusLabel[status]}
+            </span>
             {partial ? (
               <>
                 <p className="font-bold text-primary">
                   {sym}
                   {paid.toFixed(2)}
-                  <span className="text-xs text-amber-600 font-medium">
+                  <span className="text-xs text-primary font-medium">
                     {" "}
                     / {sym}
                     {(expense.amount || 0).toFixed(2)}
                   </span>
                 </p>
-                <p className="text-xs text-amber-600 font-medium">
+                <p className="text-xs text-primary font-medium">
                   {sym}
                   {pending.toFixed(2)} pending
                 </p>

@@ -90,7 +90,7 @@ export default function RecordPaymentDialog({
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">Pending</span>
-              <span className="font-medium text-amber-600">
+              <span className="font-medium text-foreground">
                 {sym}
                 {pending.toFixed(2)}
               </span>

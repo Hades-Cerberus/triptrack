@@ -124,7 +124,7 @@ export default function PayerPanel({
         </DropdownMenu>
         <span
           className={`text-xs font-medium ${
-            balanced ? "text-green-600" : "text-amber-600"
+            balanced ? "text-success" : "text-amber-600"
           }`}
         >
           {sym}{sumPaid.toFixed(2)} / {sym}{(totalPaid || 0).toFixed(2)}

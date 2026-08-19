@@ -105,12 +105,12 @@ export default function SplitSummary({ trip, expenses, members, subgroups, isAdm
               </div>
               <div className="text-right shrink-0">
                 {pm.balance > 0.01 ? (
-                  <span className="flex items-center gap-1 text-green-600 font-semibold text-sm">
+                  <span className="flex items-center gap-1 text-success font-semibold text-sm">
                     <TrendingUp className="w-3.5 h-3.5" />
                     +{sym}{pm.balance.toFixed(2)}
                   </span>
                 ) : pm.balance < -0.01 ? (
-                  <span className="flex items-center gap-1 text-red-500 font-semibold text-sm">
+                  <span className="flex items-center gap-1 text-foreground font-semibold text-sm">
                     <TrendingDown className="w-3.5 h-3.5" />
                     {sym}{pm.balance.toFixed(2)}
                   </span>
@@ -129,12 +129,12 @@ export default function SplitSummary({ trip, expenses, members, subgroups, isAdm
       {result.pendingTotal > 0.01 && (
         <div>
           <h3 className="font-bold text-foreground mb-2">Upcoming / Pending</h3>
-          <div className="p-4 rounded-xl bg-amber-50 border border-amber-200">
+          <div className="p-4 rounded-xl bg-foreground/5 border border-foreground/15">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-sm text-amber-700 font-medium">
+              <span className="text-sm text-foreground font-medium">
                 Total still to pay
               </span>
-              <span className="font-bold text-amber-700">
+              <span className="font-bold text-foreground">
                 {sym}
                 {result.pendingTotal.toFixed(2)}
               </span>
@@ -147,8 +147,8 @@ export default function SplitSummary({ trip, expenses, members, subgroups, isAdm
                     key={pm.member.user_id}
                     className="flex items-center justify-between text-sm"
                   >
-                    <span className="text-amber-800">{pm.member.user_name}</span>
-                    <span className="text-amber-700 font-medium">
+                    <span className="text-foreground">{pm.member.user_name}</span>
+                    <span className="text-foreground font-medium">
                       {sym}
                       {pm.pending.toFixed(2)}
                     </span>
