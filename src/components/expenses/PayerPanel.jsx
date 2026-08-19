@@ -1,7 +1,13 @@
 import React, { useState } from "react";
-import { Plus, X } from "lucide-react";
+import { Plus, X, ChevronDown } from "lucide-react";
 import MemberAvatar from "@/components/trips/MemberAvatar";
 import { Input } from "@/components/ui/input";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from "@/components/ui/dropdown-menu";
 
 export default function PayerPanel({
   members,
@@ -26,11 +32,12 @@ export default function PayerPanel({
   const remaining = round2((totalPaid || 0) - sumPaid);
   const balanced = Math.abs(remaining) < 0.01;
 
-  const addPayer = () => {
-    const available = members.find((m) => !payers[m.user_id]);
-    if (!available) return;
-    onPayersChange({ ...payers, [available.user_id]: 0 });
+  const addPayer = (uid) => {
+    if (!uid || payers[uid]) return;
+    onPayersChange({ ...payers, [uid]: 0 });
   };
+
+  const availableMembers = members.filter((m) => !payers[m.user_id]);
 
   const setAmount = (uid, val) => {
     const n = val === "" ? "" : Math.max(0, Number(val));
@@ -81,14 +88,40 @@ export default function PayerPanel({
         );
       })}
       <div className="flex items-center justify-between">
-        <button
-          type="button"
-          onClick={addPayer}
-          disabled={payerIds.length >= members.length}
-          className="text-sm text-primary font-medium flex items-center gap-1 hover:underline disabled:opacity-40"
-        >
-          <Plus className="w-3.5 h-3.5" /> Add payer
-        </button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              disabled={availableMembers.length === 0}
+              className="text-sm text-primary font-medium flex items-center gap-1 hover:underline disabled:opacity-40"
+            >
+              <Plus className="w-3.5 h-3.5" /> Add payer
+              <ChevronDown className="w-3 h-3" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="min-w-[14rem]">
+            {availableMembers.map((m) => (
+              <DropdownMenuItem
+                key={m.user_id}
+                onSelect={() => addPayer(m.user_id)}
+                className="gap-2"
+              >
+                <MemberAvatar
+                  name={m.user_name || "?"}
+                  avatarUrl={m.avatar_url}
+                  className="w-6 h-6"
+                  textClassName="text-[10px]"
+                />
+                <span className="flex-1 truncate text-sm">{m.user_name || "Unknown"}</span>
+                {m.status === "guest" && (
+                  <span className="text-[10px] text-muted-foreground bg-secondary px-1.5 py-0.5 rounded">
+                    Guest
+                  </span>
+                )}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
         <span
           className={`text-xs font-medium ${
             balanced ? "text-green-600" : "text-amber-600"
