@@ -51,7 +51,8 @@ export default function MemberMenu({ member, currentMember, members, tripId, onC
   const canManage = role === "admin" || role === "co_admin";
   const canPromote = role === "admin";
   const isSelf = !!member.user_id && member.user_id === currentMember?.user_id;
-  const isClaimed = !member.status || member.status === "claimed";
+  const isClaimed =
+    !member.status || member.status === "claimed" || member.status === "guest";
 
   const claimedAdmins = members.filter(
     (m) => m.role === "admin" && (!m.status || m.status === "claimed")
