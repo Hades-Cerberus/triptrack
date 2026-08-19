@@ -16,8 +16,26 @@
     },
     {
       "function_name": "prepareExpenseDraft",
-      "description": "Validate and normalize a collected expense draft against the trip's categories and members, returning a draft object the user can apply to the Add Expense form."
+      "description": "Validate and normalize the collected expense draft against the trip, returning a draft the user can apply to the Add Expense form."
     }
   ],
+  "context_files": [],
+  "app_user_connector_configs": [],
+  "selected_skill_names": [],
+  "selected_workspace_skill_ids": [],
+  "model": "automatic",
+  "whatsapp_greeting": null,
+  "telegram_greeting": null,
+  "line_greeting": null,
+  "memory_config": {
+    "enabled": true,
+    "scope": "both",
+    "include_other_conversation_context": false,
+    "instructions": null
+  },
+  "voice_config": {
+    "voice_id": null
+  },
+  "allow_anonymous_access": false,
   "name": "expense_helper"
 }

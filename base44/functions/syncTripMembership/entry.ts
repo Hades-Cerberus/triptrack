@@ -7,6 +7,8 @@ import { syncTripMembership } from '../../shared/membershipSync.ts';
 export default async function(req) {
   try {
     const base44 = createClientFromRequest(req);
+    const user = await base44.auth.me();
+    if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
     const body = await req.json().catch(() => ({}));
     const tripId = body?.trip_id;
     if (!tripId) return Response.json({ error: 'trip_id required' }, { status: 400 });
