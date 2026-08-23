@@ -3,6 +3,7 @@ import { TrendingUp, TrendingDown, ArrowRight, CheckCircle2 } from "lucide-react
 import { calculateSplits } from "@/lib/splitCalculator";
 import MemberAvatar from "@/components/trips/MemberAvatar";
 import SettleButton from "@/components/expenses/SettleButton";
+import BalanceImageExport from "@/components/splits/BalanceImageExport";
 
 const METHOD_OPTIONS = [
   {
@@ -87,7 +88,10 @@ export default function SplitSummary({ trip, expenses, members, subgroups, isAdm
 
       {/* Per-member breakdown */}
       <div>
-        <h3 className="font-bold text-foreground mb-2">Member Balances</h3>
+        <div className="flex items-center justify-between mb-2">
+          <h3 className="font-bold text-foreground">Member Balances</h3>
+          <BalanceImageExport trip={trip} result={result} sym={sym} />
+        </div>
         <div className="space-y-2">
           {result.perMember.map((pm) => (
             <div
