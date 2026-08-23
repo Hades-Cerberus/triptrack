@@ -76,18 +76,18 @@ function CaptureCard({ trip, result, sym, mode }) {
                     className="w-8 h-8"
                     textClassName="text-xs"
                   />
-                  <div className="flex-1 min-w-0">
-                    <p className="font-medium text-foreground text-sm truncate">
+                  <div className="flex-1 min-w-0 pr-2">
+                    <p className="font-medium text-foreground text-sm break-words leading-snug">
                       {pm.member.user_name}
                     </p>
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-[11px] text-muted-foreground break-words leading-snug">
                       Paid {sym}
                       {pm.paid.toFixed(2)} · Owes {sym}
                       {pm.owes.toFixed(2)}
                     </p>
                   </div>
                   <span
-                    className={`text-sm font-semibold ${
+                    className={`text-sm font-semibold whitespace-nowrap shrink-0 ${
                       pm.balance > 0.01
                         ? "text-success"
                         : pm.balance < -0.01
@@ -114,31 +114,35 @@ function CaptureCard({ trip, result, sym, mode }) {
               {result.transactions.map((t, i) => (
                 <div
                   key={i}
-                  className="flex items-center gap-2 p-2.5 rounded-lg bg-accent/10 border border-accent/20"
+                  className="p-2.5 rounded-lg bg-accent/10 border border-accent/20"
                 >
-                  <MemberAvatar
-                    name={t.from.user_name}
-                    avatarUrl={t.from.avatar_url}
-                    className="w-7 h-7"
-                    textClassName="text-[10px]"
-                  />
-                  <span className="font-medium text-foreground text-sm truncate">
-                    {t.from.user_name}
-                  </span>
-                  <ArrowRight className="w-4 h-4 text-accent shrink-0" />
-                  <MemberAvatar
-                    name={t.to.user_name}
-                    avatarUrl={t.to.avatar_url}
-                    className="w-7 h-7"
-                    textClassName="text-[10px]"
-                  />
-                  <span className="font-medium text-foreground text-sm truncate">
-                    {t.to.user_name}
-                  </span>
-                  <span className="ml-auto font-bold text-accent text-sm">
-                    {sym}
-                    {t.amount.toFixed(2)}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <MemberAvatar
+                      name={t.from.user_name}
+                      avatarUrl={t.from.avatar_url}
+                      className="w-7 h-7 shrink-0"
+                      textClassName="text-[10px]"
+                    />
+                    <span className="font-medium text-foreground text-sm break-words leading-snug flex-1 min-w-0">
+                      {t.from.user_name}
+                    </span>
+                    <ArrowRight className="w-4 h-4 text-accent shrink-0" />
+                    <MemberAvatar
+                      name={t.to.user_name}
+                      avatarUrl={t.to.avatar_url}
+                      className="w-7 h-7 shrink-0"
+                      textClassName="text-[10px]"
+                    />
+                    <span className="font-medium text-foreground text-sm break-words leading-snug flex-1 min-w-0">
+                      {t.to.user_name}
+                    </span>
+                  </div>
+                  <div className="text-right mt-1.5">
+                    <span className="font-bold text-accent text-sm whitespace-nowrap">
+                      {sym}
+                      {t.amount.toFixed(2)}
+                    </span>
+                  </div>
                 </div>
               ))}
             </div>
@@ -278,9 +282,9 @@ export default function BalanceImageExport({ trip, result, sym }) {
       {/* Off-screen render-only node used for capture */}
       <div
         aria-hidden
-        style={{ position: "fixed", left: "-10000px", top: 0, width: 400, pointerEvents: "none" }}
+        style={{ position: "fixed", left: "-10000px", top: 0, width: 520, pointerEvents: "none" }}
       >
-        <div ref={captureRef} style={{ width: 400 }}>
+        <div ref={captureRef} style={{ width: 520 }}>
           <CaptureCard trip={trip} result={result} sym={sym} mode={busy || "combined"} />
         </div>
       </div>
