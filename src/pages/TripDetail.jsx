@@ -422,6 +422,9 @@ export default function TripDetail() {
                         subgroupName={getSubgroupName(e.subgroup_id)}
                         currentUserId={user?.id}
                         canManage={canManageExpense(e)}
+                        onOpen={(exp) =>
+                          navigate(`/trip/${id}/expense/${exp.id}`)
+                        }
                         onEdit={(exp) =>
                           navigate(`/trip/${id}/edit/${exp.id}`)
                         }
@@ -449,6 +452,9 @@ export default function TripDetail() {
                             subgroupName={getSubgroupName(e.subgroup_id)}
                             currentUserId={user?.id}
                             canManage={canManageExpense(e)}
+                            onOpen={(exp) =>
+                              navigate(`/trip/${id}/expense/${exp.id}`)
+                            }
                             onEdit={(exp) =>
                               navigate(`/trip/${id}/edit/${exp.id}`)
                             }

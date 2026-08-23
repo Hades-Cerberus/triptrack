@@ -18,6 +18,7 @@ import TutorialGate from '@/components/tutorial/TutorialGate';
 const Home = lazy(() => import('@/pages/Home'));
 const TripDetail = lazy(() => import('@/pages/TripDetail'));
 const AddExpense = lazy(() => import('@/pages/AddExpense'));
+const ExpenseDetail = lazy(() => import('@/pages/ExpenseDetail'));
 const JoinTrip = lazy(() => import('@/pages/JoinTrip'));
 const Profile = lazy(() => import('@/pages/Profile'));
 const Login = lazy(() => import('@/pages/Login'));
@@ -89,6 +90,7 @@ const AuthenticatedApp = () => {
                   <Route path="/" element={<Home />} />
                   <Route path="/trip/:id" element={<TripDetail />} />
                   <Route path="/trip/:id/add" element={<AddExpense />} />
+                  <Route path="/trip/:id/expense/:expenseId" element={<ExpenseDetail />} />
                   <Route path="/trip/:id/edit/:expenseId" element={<AddExpense />} />
                   <Route path="/join" element={<JoinTrip />} />
                   <Route path="/profile" element={<Profile />} />

@@ -28,6 +28,7 @@ export default function ExpenseItem({
   onOptimisticUpdate,
   onShowHistory,
   onShowComments,
+  onOpen,
 }) {
   const [showPay, setShowPay] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -75,9 +76,9 @@ export default function ExpenseItem({
             </div>
           )}
           <div className="flex-1 min-w-0">
-            {manageable && onEdit ? (
+            {onOpen ? (
               <button
-                onClick={() => onEdit(expense)}
+                onClick={() => onOpen(expense)}
                 className="text-left font-medium text-foreground line-clamp-2 break-words hover:text-primary active:text-primary/80 transition-colors"
               >
                 {expense.description}
