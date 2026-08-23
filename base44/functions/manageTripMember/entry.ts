@@ -1,6 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 import { syncTripMembership } from '../../shared/membershipSync.ts';
-import { migrateMemberReferences } from '../../shared/guestMerge.ts';
+import { migrateMemberReferences, isMemberReferenced } from '../../shared/guestMerge.ts';
 
 // Centralized member management. All actions require the caller to be a trip
 // member (verified against Trip.member_user_ids). Role changes are restricted
@@ -81,9 +81,17 @@ export default async function(req) {
       if (!target || target.trip_id !== tripId) return Response.json({ error: 'Member not found' }, { status: 404 });
       if (target.role === 'admin') return Response.json({ error: 'Cannot remove the trip admin' }, { status: 400 });
       if (isCoAdmin && target.role === 'co_admin') return Response.json({ error: 'Co-admins cannot remove other co-admins' }, { status: 403 });
-      await sr.entities.TripMember.delete(memberId);
+      // Keep the member as a read-only ghost if they still appear on any
+      // expense/subgroup, so historical balances keep reconciling. Only
+      // hard-delete when nothing references them.
+      const referenced = target.user_id && await isMemberReferenced(sr, tripId, target.user_id);
+      if (referenced) {
+        await sr.entities.TripMember.update(memberId, { status: 'ghost', role: 'member' });
+      } else {
+        await sr.entities.TripMember.delete(memberId);
+      }
       await syncTripMembership(sr, tripId);
-      return Response.json({ ok: true });
+      return Response.json({ ok: true, ghosted: !!referenced });
     }
 
     if (action === 'leave') {
@@ -91,7 +99,12 @@ export default async function(req) {
       if (!memberId) return Response.json({ error: 'Not a member' }, { status: 400 });
       const target = await sr.entities.TripMember.get(memberId).catch(() => null);
       if (!target || target.user_id !== user.id) return Response.json({ error: 'Can only leave as yourself' }, { status: 403 });
-      await sr.entities.TripMember.delete(memberId);
+      const referenced = target.user_id && await isMemberReferenced(sr, tripId, target.user_id);
+      if (referenced) {
+        await sr.entities.TripMember.update(memberId, { status: 'ghost', role: 'member' });
+      } else {
+        await sr.entities.TripMember.delete(memberId);
+      }
       await syncTripMembership(sr, tripId);
       return Response.json({ ok: true });
     }

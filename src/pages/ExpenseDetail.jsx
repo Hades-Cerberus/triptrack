@@ -25,10 +25,10 @@ import {
   getAmountPaid,
   getAmountPending,
   isPartiallyPaid,
-  isParticipantMember,
   getExpenseParticipants,
   getOweMap,
   getPayerMap,
+  buildMemberRoster,
 } from "@/lib/splitCalculator";
 
 function round2(n) {
@@ -100,7 +100,7 @@ export default function ExpenseDetail() {
   };
   const statusLabel = { paid: "Paid", partial: "Partial", pending: "Pending" };
 
-  const participantMembers = members.filter(isParticipantMember);
+  const participantMembers = buildMemberRoster(members, [expense], subgroups);
   const allMemberIds = participantMembers.map((m) => m.user_id);
   const participants = getExpenseParticipants(expense, subgroups, allMemberIds);
   const oweMap = getOweMap(expense, participants);
@@ -108,9 +108,10 @@ export default function ExpenseDetail() {
   const subgroup = subgroups.find((s) => s.id === expense.subgroup_id);
 
   const memberBy = (uid) => participantMembers.find((m) => m.user_id === uid);
-  const nameFor = (uid) => memberBy(uid)?.user_name || "Someone";
+  const nameFor = (uid) => memberBy(uid)?.user_name || "Unknown participant";
   const avatarFor = (uid) => memberBy(uid)?.avatar_url || null;
   const isGuest = (uid) => memberBy(uid)?.status === "guest";
+  const isGhost = (uid) => memberBy(uid)?.status === "ghost";
 
   const currentMember = members.find((m) => m.user_id === user?.id);
   const canManage =
@@ -244,6 +245,7 @@ export default function ExpenseDetail() {
                 <span className="flex-1 text-sm text-foreground truncate">
                   {nameFor(uid)}
                   {isGuest(uid) && <span className="text-muted-foreground"> (guest)</span>}
+                  {isGhost(uid) && <span className="text-muted-foreground"> (removed)</span>}
                   {uid === user?.id && <span className="text-muted-foreground"> (you)</span>}
                 </span>
                 <span className="text-sm font-semibold text-foreground">
@@ -268,6 +270,7 @@ export default function ExpenseDetail() {
                 <span className="flex-1 text-sm text-foreground truncate">
                   {nameFor(uid)}
                   {isGuest(uid) && <span className="text-muted-foreground"> (guest)</span>}
+                  {isGhost(uid) && <span className="text-muted-foreground"> (removed)</span>}
                   {uid === user?.id && <span className="text-muted-foreground"> (you)</span>}
                 </span>
                 <span className="text-sm font-semibold text-foreground">

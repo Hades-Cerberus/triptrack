@@ -1,6 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 import { syncTripMembership } from '../../shared/membershipSync.ts';
-import { migrateMemberReferences, normalizeName } from '../../shared/guestMerge.ts';
+import { migrateMemberReferences, normalizeName, fuzzyNameMatch } from '../../shared/guestMerge.ts';
 
 // Joins a trip by invite code. The caller can only ever become a regular
 // member (role 'member', status 'claimed') — never an admin. If a name-only
@@ -33,7 +33,7 @@ export default async function(req) {
     // guest into the real account (migrate all references) with no prompt.
     if (myName) {
       const guests = await sr.entities.TripMember.filter({ trip_id: trip.id, status: 'guest' });
-      const guestMatch = guests.find((m) => normalizeName(m.user_name) === normalizeName(myName));
+      const guestMatch = guests.find((m) => fuzzyNameMatch(m.user_name, myName));
       if (guestMatch) {
         const oldId = guestMatch.user_id;
         const newId = user.id;

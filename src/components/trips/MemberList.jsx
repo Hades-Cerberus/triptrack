@@ -21,7 +21,7 @@ export default function MemberList({ members }) {
                 <UserPlus className="w-4 h-4" />
               </div>
             ) : (
-              <MemberAvatar name={m.user_name} avatarUrl={m.avatar_url} />
+              <MemberAvatar name={m.user_name} avatarUrl={m.avatar_url} className={m.status === "ghost" ? "w-10 h-10 grayscale opacity-60" : undefined} />
             )}
             <div className="flex-1 min-w-0">
               <p
@@ -53,6 +53,11 @@ export default function MemberList({ members }) {
             {m.status === "guest" && (
               <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground bg-muted px-2 py-1 rounded-full">
                 <User className="w-3 h-3" /> Guest
+              </span>
+            )}
+            {m.status === "ghost" && (
+              <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground bg-muted px-2 py-1 rounded-full">
+                <User className="w-3 h-3" /> Removed
               </span>
             )}
           </div>

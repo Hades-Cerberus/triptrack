@@ -107,7 +107,12 @@ export default function MemberManager({ tripId, members, currentMember, onChange
 
   const handleRemove = async (m) => {
     const prevMembers = members;
-    onOptimisticMembers?.((prev) => prev.filter((x) => x.id !== m.id));
+    const willGhost = !m.status || m.status === "claimed" || m.status === "guest";
+    onOptimisticMembers?.((prev) =>
+      willGhost
+        ? prev.map((x) => (x.id === m.id ? { ...x, status: "ghost", role: "member" } : x))
+        : prev.filter((x) => x.id !== m.id)
+    );
     setBusyId(m.id);
     try {
       const res = await base44.functions.invoke("manageTripMember", {
@@ -248,7 +253,7 @@ export default function MemberManager({ tripId, members, currentMember, onChange
             key={m.id}
             className="flex items-center gap-3 p-3 rounded-xl bg-card border border-border"
           >
-            <MemberAvatar name={m.user_name} avatarUrl={m.avatar_url} className="w-9 h-9" textClassName="text-sm" />
+            <MemberAvatar name={m.user_name} avatarUrl={m.avatar_url} className={`w-9 h-9 ${m.status === "ghost" ? "grayscale opacity-60" : ""}`} textClassName="text-sm" />
             <div className="flex-1 min-w-0">
               <p className="font-medium text-foreground text-sm">{m.user_name}</p>
               {m.user_email && (
@@ -270,13 +275,20 @@ export default function MemberManager({ tripId, members, currentMember, onChange
                 <User className="w-3 h-3" /> Guest
               </span>
             )}
-            <MemberMenu
-              member={m}
-              currentMember={currentMember}
-              members={members}
-              tripId={tripId}
-              onChanged={onChanged}
-            />
+            {m.status === "ghost" && (
+              <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground bg-muted px-2 py-1 rounded-full">
+                <User className="w-3 h-3" /> Removed
+              </span>
+            )}
+            {m.status !== "ghost" && (
+              <MemberMenu
+                member={m}
+                currentMember={currentMember}
+                members={members}
+                tripId={tripId}
+                onChanged={onChanged}
+              />
+            )}
           </div>
         ))}
       </div>

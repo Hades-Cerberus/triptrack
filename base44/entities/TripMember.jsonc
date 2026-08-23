@@ -42,7 +42,8 @@
         "pending",
         "claimed",
         "invited",
-        "guest"
+        "guest",
+        "ghost"
       ],
       "default": "claimed",
       "title": "Status"

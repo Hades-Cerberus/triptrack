@@ -44,11 +44,17 @@ export default async function(req) {
     // name/avatar. Non-admins always record as themselves.
     const myMembership = (await sr.entities.TripMember.filter({ trip_id: tripId, user_id: user.id }))[0];
     const isTripAdmin = myMembership && (myMembership.role === 'admin' || myMembership.role === 'co_admin');
-    if (isTripAdmin && body.paid_by && body.paid_by !== user.id && member_user_ids.includes(body.paid_by)) {
+    // Resolve the chosen payer from the live TripMember rows (not the synced
+    // member_user_ids, which may lag behind a just-added guest) so recording
+    // an expense on behalf of a guest never silently resets to the admin.
+    if (isTripAdmin && body.paid_by && body.paid_by !== user.id) {
       const payer = (await sr.entities.TripMember.filter({ trip_id: tripId, user_id: body.paid_by }))[0];
-      payload.paid_by = body.paid_by;
-      payload.paid_by_name = (payer && payer.user_name) || body.paid_by_name || payload.paid_by_name;
-      payload.paid_by_avatar_url = (payer && payer.avatar_url) || body.paid_by_avatar_url || null;
+      const payerStatus = payer && (payer.status || 'claimed');
+      if (payer && ['claimed', 'guest', 'ghost'].includes(payerStatus)) {
+        payload.paid_by = body.paid_by;
+        payload.paid_by_name = payer.user_name || body.paid_by_name || payload.paid_by_name;
+        payload.paid_by_avatar_url = payer.avatar_url || body.paid_by_avatar_url || null;
+      }
     }
 
     ALLOWED.forEach((k) => { if (body[k] !== undefined) payload[k] = body[k]; });

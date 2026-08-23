@@ -93,3 +93,63 @@ function replaceId(value, oldId, newId) {
   }
   return value;
 }
+
+// Whether a user_id is still referenced by any expense or subgroup in the trip.
+// Used to decide ghost-vs-delete on member removal: if referenced, the member
+// is kept as a ghost so historical expenses keep reconciling.
+export async function isMemberReferenced(sr, tripId, userId): Promise<boolean> {
+  if (!userId) return false;
+  const expenses = await sr.entities.Expense.filter({ trip_id: tripId });
+  for (const e of expenses) {
+    if (e.paid_by === userId) return true;
+    if (Array.isArray(e.split_between) && e.split_between.includes(userId)) return true;
+    if (e.shares && Object.prototype.hasOwnProperty.call(e.shares, userId)) return true;
+    if (e.exact_amounts && Object.prototype.hasOwnProperty.call(e.exact_amounts, userId)) return true;
+    if (e.payers && Object.prototype.hasOwnProperty.call(e.payers, userId)) return true;
+    if (Array.isArray(e.line_items)) {
+      for (const li of e.line_items) {
+        if (Array.isArray(li.assigned_to) && li.assigned_to.includes(userId)) return true;
+      }
+    }
+  }
+  const subgroups = await sr.entities.Subgroup.filter({ trip_id: tripId });
+  for (const s of subgroups) {
+    if (Array.isArray(s.member_ids) && s.member_ids.includes(userId)) return true;
+  }
+  return false;
+}
+
+// Fuzzy name comparison for guest/member auto-merge on join: matches on
+// trimmed, case-insensitive equality; per-token Levenshtein distance <= 1; or
+// identical token sets regardless of order.
+export function fuzzyNameMatch(a?: string, b?: string): boolean {
+  const na = normalizeName(a);
+  const nb = normalizeName(b);
+  if (!na || !nb) return false;
+  if (na === nb) return true;
+  const ta = na.split(' ');
+  const tb = nb.split(' ');
+  if (ta.length !== tb.length) return false;
+  if (ta.every((t, i) => levenshtein(t, tb[i]) <= 1)) return true;
+  const sb = new Set(tb);
+  if (ta.every((t) => sb.has(t))) return true;
+  return false;
+}
+
+function levenshtein(a: string, b: string): number {
+  const m = a.length, n = b.length;
+  if (m === 0) return n;
+  if (n === 0) return m;
+  const prev = new Array(n + 1);
+  const curr = new Array(n + 1);
+  for (let j = 0; j <= n; j++) prev[j] = j;
+  for (let i = 1; i <= m; i++) {
+    curr[0] = i;
+    for (let j = 1; j <= n; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      curr[j] = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost);
+    }
+    for (let j = 0; j <= n; j++) prev[j] = curr[j];
+  }
+  return prev[n];
+}

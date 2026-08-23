@@ -10,7 +10,7 @@
 export function isParticipantMember(m) {
   return (
     !!m.user_id &&
-    (!m.status || m.status === "claimed" || m.status === "guest")
+    (!m.status || m.status === "claimed" || m.status === "guest" || m.status === "ghost")
   );
 }
 
@@ -103,8 +103,39 @@ export function getPayerMap(expense) {
   return {};
 }
 
+// Build the effective member roster for a set of expenses: starts from the
+// given members (claimed/guest/ghost) and synthesizes a ghost entry for any
+// participant/payer id that no longer has a TripMember row, so no payer or
+// participant is ever dropped and sum(paid) == sum(owed) per expense.
+export function buildMemberRoster(members, expenses, subgroups = []) {
+  const roster = members.filter(isParticipantMember);
+  const byId = {};
+  roster.forEach((m) => { byId[m.user_id] = m; });
+  const fallbackName = {};
+  (expenses || []).forEach((e) => {
+    if (e.paid_by && e.paid_by_name) fallbackName[e.paid_by] = e.paid_by_name;
+  });
+  const ensure = (uid) => {
+    if (!uid || byId[uid]) return;
+    byId[uid] = {
+      user_id: uid,
+      user_name: fallbackName[uid] || "Unknown participant",
+      status: "ghost",
+      avatar_url: null,
+    };
+    roster.push(byId[uid]);
+  };
+  (expenses || []).forEach((e) => {
+    const participants = getExpenseParticipants(e, subgroups, roster.map((m) => m.user_id));
+    participants.forEach(ensure);
+    const payerMap = getPayerMap(e);
+    Object.keys(payerMap).forEach(ensure);
+  });
+  return roster;
+}
+
 export function calculateSplits(expenses, members, method, subgroups = []) {
-  members = members.filter(isParticipantMember);
+  members = buildMemberRoster(members, expenses, subgroups);
   const active = expenses.filter(isActive);
   const paidTotal = active.reduce((sum, e) => sum + getAmountPaid(e), 0);
   const pendingTotal = active.reduce((sum, e) => sum + getAmountPending(e), 0);

@@ -93,15 +93,20 @@ export default function SplitSummary({ trip, expenses, members, subgroups, isAdm
           <BalanceImageExport trip={trip} result={result} sym={sym} />
         </div>
         <div className="space-y-2">
-          {result.perMember.map((pm) => (
+          {result.perMember.map((pm) => {
+            const isGhost = pm.member.status === "ghost";
+            return (
             <div
               key={pm.member.user_id}
-              className="flex items-center gap-3 p-3 rounded-xl bg-card border border-border"
+              className={`flex items-center gap-3 p-3 rounded-xl bg-card border border-border ${isGhost ? "opacity-60" : ""}`}
             >
-              <MemberAvatar name={pm.member.user_name} avatarUrl={pm.member.avatar_url} className="w-9 h-9" textClassName="text-sm" />
+              <MemberAvatar name={pm.member.user_name} avatarUrl={pm.member.avatar_url} className={`w-9 h-9 ${isGhost ? "grayscale" : ""}`} textClassName="text-sm" />
               <div className="flex-1 min-w-0">
-                <p className="font-medium text-foreground truncate">
+                <p className="font-medium text-foreground truncate flex items-center gap-1.5">
                   {pm.member.user_name}
+                  {isGhost && (
+                    <span className="text-[10px] font-medium text-muted-foreground bg-muted px-1.5 py-0.5 rounded-full">Removed</span>
+                  )}
                 </p>
                 <p className="text-xs text-muted-foreground">
                   Paid {sym}{pm.paid.toFixed(2)} · Owes {sym}{pm.owes.toFixed(2)}
@@ -125,7 +130,8 @@ export default function SplitSummary({ trip, expenses, members, subgroups, isAdm
                 )}
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       </div>
 

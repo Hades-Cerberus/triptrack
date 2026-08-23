@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import {
   Dialog,
   DialogContent,
@@ -9,14 +9,19 @@ import { Button } from "@/components/ui/button";
 import { RotateCcw, Trash2, Loader2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
+import { buildMemberRoster } from "@/lib/splitCalculator";
 
 export default function TrashDialog({ open, onClose, expenses, members, subgroups, currencySymbol, onChanged }) {
   const { toast } = useToast();
   const [busyId, setBusyId] = useState(null);
   const sym = currencySymbol || "$";
 
+  const roster = useMemo(
+    () => buildMemberRoster(members, expenses, subgroups),
+    [members, expenses, subgroups]
+  );
   const memberName = (uid) =>
-    members.find((m) => m.user_id === uid)?.user_name || "Someone";
+    roster.find((m) => m.user_id === uid)?.user_name || "Unknown participant";
   const subgroupName = (sgId) =>
     subgroups.find((s) => s.id === sgId)?.name || "—";
 
