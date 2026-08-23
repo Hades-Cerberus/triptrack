@@ -8,6 +8,7 @@ import {
   SheetTitle,
   SheetDescription,
 } from "@/components/ui/sheet";
+import { Button } from "@/components/ui/button";
 import MemberAvatar from "@/components/trips/MemberAvatar";
 import { getPaletteStyle } from "@/lib/tripPalettes";
 
@@ -219,19 +220,22 @@ export default function BalanceImageExport({ trip, result, sym }) {
 
   return (
     <>
-      <button
+      <Button
         type="button"
+        variant="outline"
+        size="sm"
         onClick={() => setOpen(true)}
         disabled={busy}
-        aria-label="Export balances as image"
-        className="shrink-0 min-w-[36px] min-h-[36px] p-2 rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground flex items-center justify-center disabled:opacity-50"
+        aria-label="Export as image"
+        className="shrink-0 h-8 px-3 text-xs gap-1.5 text-primary border-primary/30 hover:bg-primary/10"
       >
         {busy ? (
-          <Loader2 className="w-4 h-4 animate-spin" />
+          <Loader2 className="w-3.5 h-3.5 animate-spin" />
         ) : (
-          <Download className="w-4 h-4" />
+          <Download className="w-3.5 h-3.5" />
         )}
-      </button>
+        Export
+      </Button>
 
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent side="bottom" className="rounded-t-2xl">

@@ -166,7 +166,10 @@ export default function SplitSummary({ trip, expenses, members, subgroups, isAdm
       {/* Settlement transactions */}
       {result.transactions && result.transactions.length > 0 && (
         <div>
-          <h3 className="font-bold text-foreground mb-2">Settlement Plan</h3>
+          <div className="flex items-center justify-between mb-2">
+            <h3 className="font-bold text-foreground">Settlement Plan</h3>
+            <BalanceImageExport trip={trip} result={result} sym={sym} />
+          </div>
           <div className="space-y-2">
             {result.transactions.map((t, i) => (
               <div
