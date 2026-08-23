@@ -38,6 +38,19 @@ export default async function(req) {
       paid_by_avatar_url: user.avatar_url || null,
       member_user_ids,
     };
+
+    // Admins/co-admins can record an expense paid by another trip member or
+    // guest. Validate the chosen payer belongs to the trip, then use their
+    // name/avatar. Non-admins always record as themselves.
+    const myMembership = (await sr.entities.TripMember.filter({ trip_id: tripId, user_id: user.id }))[0];
+    const isTripAdmin = myMembership && (myMembership.role === 'admin' || myMembership.role === 'co_admin');
+    if (isTripAdmin && body.paid_by && body.paid_by !== user.id && member_user_ids.includes(body.paid_by)) {
+      const payer = (await sr.entities.TripMember.filter({ trip_id: tripId, user_id: body.paid_by }))[0];
+      payload.paid_by = body.paid_by;
+      payload.paid_by_name = (payer && payer.user_name) || body.paid_by_name || payload.paid_by_name;
+      payload.paid_by_avatar_url = (payer && payer.avatar_url) || body.paid_by_avatar_url || null;
+    }
+
     ALLOWED.forEach((k) => { if (body[k] !== undefined) payload[k] = body[k]; });
 
     const rec = await sr.entities.Expense.create(payload);

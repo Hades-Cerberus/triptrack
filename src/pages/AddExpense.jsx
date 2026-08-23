@@ -71,6 +71,7 @@ export default function AddExpense() {
   const [exactAmounts, setExactAmounts] = useState({});
   const [payers, setPayers] = useState({});
   const [multiPayer, setMultiPayer] = useState(false);
+  const [paidBy, setPaidBy] = useState(null);
   const [lineItems, setLineItems] = useState([]);
   const [saving, setSaving] = useState(false);
   const [autoFilled, setAutoFilled] = useState(false);
@@ -130,6 +131,7 @@ export default function AddExpense() {
       try {
         const me = await base44.auth.me();
         setUser(me);
+        setPaidBy(me.id);
         const t = await base44.entities.Trip.get(id);
         setTrip(t);
         setForm((f) => ({ ...f, localCurrency: t.currency || "USD" }));
@@ -164,6 +166,7 @@ export default function AddExpense() {
             setMultiPayer(true);
           }
           setExisting(exp);
+          setPaidBy(exp.paid_by);
           if (exp.original_currency && exp.original_currency !== t.currency) {
             setConvertedAmount(exp.amount);
           }
@@ -401,11 +404,12 @@ export default function AddExpense() {
         }
         navigate(`/trip/${id}`);
       } else {
+        const payerMember = members.find((m) => m.user_id === paidBy);
         const fullPayload = {
           ...payload,
-          paid_by: user.id,
-          paid_by_name: user.display_name || user.full_name || user.email,
-          paid_by_avatar_url: user.avatar_url || null,
+          paid_by: paidBy || user.id,
+          paid_by_name: payerMember?.user_name || user.display_name || user.full_name || user.email,
+          paid_by_avatar_url: payerMember?.avatar_url || user.avatar_url || null,
         };
         const res = await createExpense(fullPayload);
         if (res.status === "pending") {
@@ -434,6 +438,7 @@ export default function AddExpense() {
   const masterAmount = isForeign && convertedAmount != null ? convertedAmount : localAmount;
   const masterPaid = form.isPartial ? parseFloat(form.amountPaid) || 0 : masterAmount;
   const currentMember = members.find((m) => m.user_id === user?.id);
+  const isAdmin = !isEdit && !!currentMember && (currentMember.role === "admin" || currentMember.role === "co_admin");
   const isOwnerEdit = isEdit && existing?.paid_by === user?.id;
   const canManage =
     isEdit &&
@@ -776,6 +781,20 @@ export default function AddExpense() {
               currencySymbol={tripSym}
               onAddGuest={createGuestMember}
             />
+          ) : !isEdit && isAdmin ? (
+            <Select value={paidBy || user?.id || ""} onValueChange={setPaidBy}>
+              <SelectTrigger className="w-full h-10">
+                <SelectValue placeholder="Select who paid" />
+              </SelectTrigger>
+              <SelectContent>
+                {members.map((m) => (
+                  <SelectItem key={m.user_id} value={m.user_id}>
+                    {m.user_name}
+                    {m.status === "guest" ? " (guest)" : ""}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           ) : (
             <p className="text-sm text-muted-foreground">
               {user?.display_name || user?.full_name || "You"} paid this expense.
