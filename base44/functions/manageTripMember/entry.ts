@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 import { syncTripMembership } from '../../shared/membershipSync.ts';
+import { migrateMemberReferences } from '../../shared/guestMerge.ts';
 
 // Centralized member management. All actions require the caller to be a trip
 // member (verified against Trip.member_user_ids). Role changes are restricted
@@ -105,6 +106,31 @@ export default async function(req) {
       if (!isSelf && !canManage) return Response.json({ error: 'Not authorized' }, { status: 403 });
       const updated = await sr.entities.TripMember.update(memberId, { user_name: name });
       return Response.json({ ok: true, member: updated });
+    }
+
+    if (action === 'merge_duplicate') {
+      if (!canManage) return Response.json({ error: 'Only admins can merge members' }, { status: 403 });
+      const guestMemberId = body?.guest_member_id;
+      const targetMemberId = body?.target_member_id;
+      if (!guestMemberId || !targetMemberId) {
+        return Response.json({ error: 'guest_member_id and target_member_id required' }, { status: 400 });
+      }
+      const guest = await sr.entities.TripMember.get(guestMemberId).catch(() => null);
+      const target = await sr.entities.TripMember.get(targetMemberId).catch(() => null);
+      if (!guest || guest.trip_id !== tripId || guest.status !== 'guest') {
+        return Response.json({ error: 'Guest not found' }, { status: 404 });
+      }
+      if (!target || target.trip_id !== tripId || (target.status && target.status !== 'claimed')) {
+        return Response.json({ error: 'Target member not found' }, { status: 404 });
+      }
+      if (!target.user_id) return Response.json({ error: 'Target has no user account' }, { status: 400 });
+      const oldId = guest.user_id;
+      const newId = target.user_id;
+      if (oldId === newId) return Response.json({ error: 'Already the same member' }, { status: 400 });
+      await migrateMemberReferences(sr, tripId, oldId, newId, target.user_name, target.avatar_url || null);
+      await sr.entities.TripMember.delete(guestMemberId);
+      await syncTripMembership(sr, tripId);
+      return Response.json({ ok: true });
     }
 
     return Response.json({ error: 'Unknown action' }, { status: 400 });

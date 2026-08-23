@@ -30,8 +30,10 @@ import {
   Crown,
   Check,
   Loader2,
+  GitMerge,
 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import { normalizeName } from "@/lib/splitCalculator";
 
 const ROLES = [
   { value: "admin", label: "Admin", icon: Crown },
@@ -45,6 +47,9 @@ export default function MemberMenu({ member, currentMember, members, tripId, onC
   const [editOpen, setEditOpen] = useState(false);
   const [name, setName] = useState(member.user_name);
   const [busy, setBusy] = useState(false);
+  const [mergeOpen, setMergeOpen] = useState(false);
+  const [mergeTargetId, setMergeTargetId] = useState(null);
+  const [mergeBusy, setMergeBusy] = useState(false);
   const fileRef = useRef(null);
 
   const role = currentMember?.role;
@@ -77,6 +82,36 @@ export default function MemberMenu({ member, currentMember, members, tripId, onC
     (canPromote || member.role === "member");
   const canLeave = isSelf && isClaimed && !isLastAdmin;
   const canBackground = canManage && isClaimed;
+
+  const mergeCandidates = (members || []).filter(
+    (m) =>
+      member.status === "guest" &&
+      m.id !== member.id &&
+      m.user_id &&
+      (!m.status || m.status === "claimed") &&
+      normalizeName(m.user_name) === normalizeName(member.user_name)
+  );
+  const canMergeDuplicate =
+    canManage && member.status === "guest" && mergeCandidates.length > 0;
+
+  const handleMergeDuplicate = async () => {
+    if (!mergeTargetId) return;
+    setMergeBusy(true);
+    try {
+      const res = await base44.functions.invoke("manageTripMember", {
+        action: "merge_duplicate",
+        trip_id: tripId,
+        guest_member_id: member.id,
+        target_member_id: mergeTargetId,
+      });
+      if (res.status >= 400) throw new Error(res.data?.error || "Failed");
+      setMergeOpen(false);
+      onChanged();
+    } catch (e) {
+      console.error(e);
+    }
+    setMergeBusy(false);
+  };
 
   const handleRoleChange = async (newRole) => {
     if (newRole === member.role) return;
@@ -200,6 +235,17 @@ export default function MemberMenu({ member, currentMember, members, tripId, onC
               <Pencil className="w-4 h-4" /> Edit name
             </DropdownMenuItem>
           )}
+          {canMergeDuplicate && (
+            <DropdownMenuItem
+              onClick={() => {
+                setMergeTargetId(mergeCandidates[0].id);
+                setMergeOpen(true);
+                setOpen(false);
+              }}
+            >
+              <GitMerge className="w-4 h-4" /> Merge duplicate
+            </DropdownMenuItem>
+          )}
           {canChangeRole && (
             <DropdownMenuSub>
               <DropdownMenuSubTrigger>
@@ -281,6 +327,49 @@ export default function MemberMenu({ member, currentMember, members, tripId, onC
             </Button>
             <Button onClick={handleSaveName} disabled={busy || !name.trim()}>
               {busy ? "Saving..." : "Save"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={mergeOpen} onOpenChange={setMergeOpen}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Merge duplicate</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            <p className="text-sm text-muted-foreground">
+              Merge{" "}
+              <span className="font-medium text-foreground">
+                {member.user_name}
+              </span>{" "}
+              (guest) into a claimed member. Their expenses and balances move
+              to that member, and the guest entry is removed.
+            </p>
+            <div>
+              <Label htmlFor="merge-target">Merge into</Label>
+              <select
+                id="merge-target"
+                value={mergeTargetId || ""}
+                onChange={(e) => setMergeTargetId(e.target.value)}
+                className="mt-1 w-full h-9 rounded-md border border-input bg-transparent px-3 text-sm"
+              >
+                {mergeCandidates.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.user_name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setMergeOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={handleMergeDuplicate}
+              disabled={mergeBusy || !mergeTargetId}
+            >
+              {mergeBusy ? "Merging..." : "Merge"}
             </Button>
           </DialogFooter>
         </DialogContent>

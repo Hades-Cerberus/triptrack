@@ -1,10 +1,13 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 import { syncTripMembership } from '../../shared/membershipSync.ts';
+import { migrateMemberReferences, normalizeName } from '../../shared/guestMerge.ts';
 
 // Joins a trip by invite code. The caller can only ever become a regular
-// member (role 'member', status 'claimed') — never an admin — even if they
-// claim a pre-added invited row. Service-role only: TripMember.create is
-// otherwise locked down.
+// member (role 'member', status 'claimed') — never an admin. If a name-only
+// guest on this trip matches the joining user's name (case/whitespace
+// insensitive), the guest is automatically folded into the joiner's real
+// account with no prompt. Service-role only: TripMember.create is otherwise
+// locked down.
 export default async function(req) {
   try {
     const base44 = createClientFromRequest(req);
@@ -19,28 +22,31 @@ export default async function(req) {
     const trip = trips[0];
     if (!trip) return Response.json({ error: 'No trip found with that code.' }, { status: 404 });
 
-    const skipGuestMatch = !!body?.skip_guest_match;
     const existing = await sr.entities.TripMember.filter({ trip_id: trip.id, user_id: user.id });
     const alreadyMember =
       existing.length > 0 && (!existing[0].status || existing[0].status === 'claimed');
     if (alreadyMember) return Response.json({ ok: true, trip_id: trip.id, already: true });
 
-    const myName = (user.display_name || user.full_name || '').trim().toLowerCase();
+    const myName = (user.display_name || user.full_name || '').trim();
 
-    // If a name-only guest on this trip matches the joining user, surface a
-    // merge candidate instead of auto-joining — the frontend asks the user to
-    // confirm so two different people with the same name aren't wrongly merged.
-    if (!skipGuestMatch && myName) {
+    // Auto-merge: if a name-only guest matches the joining user, fold the
+    // guest into the real account (migrate all references) with no prompt.
+    if (myName) {
       const guests = await sr.entities.TripMember.filter({ trip_id: trip.id, status: 'guest' });
-      const guestMatch = guests.find((m) => (m.user_name || '').trim().toLowerCase() === myName);
+      const guestMatch = guests.find((m) => normalizeName(m.user_name) === normalizeName(myName));
       if (guestMatch) {
-        return Response.json({
-          merge_candidate: true,
-          trip_id: trip.id,
-          guest_member_id: guestMatch.id,
-          guest_user_id: guestMatch.user_id,
-          guest_name: guestMatch.user_name,
+        const oldId = guestMatch.user_id;
+        const newId = user.id;
+        const realName = user.display_name || user.full_name || guestMatch.user_name;
+        const member = await sr.entities.TripMember.update(guestMatch.id, {
+          user_id: newId,
+          user_name: realName,
+          user_email: user.email || null,
+          avatar_url: user.avatar_url || null,
+          status: 'claimed',
         });
+        await migrateMemberReferences(sr, trip.id, oldId, newId, realName, user.avatar_url || null);
+        return Response.json({ ok: true, trip_id: trip.id, member });
       }
     }
 
@@ -55,7 +61,7 @@ export default async function(req) {
     const matched = invited.find((m) => {
       const e = (m.user_email || '').trim().toLowerCase();
       const n = (m.user_name || '').trim().toLowerCase();
-      return (myEmail && e === myEmail) || (myName && n === myName);
+      return (myEmail && e === myEmail) || (myName && n === myName.toLowerCase());
     });
 
     let member;

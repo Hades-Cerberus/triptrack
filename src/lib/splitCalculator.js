@@ -16,6 +16,10 @@ export function isParticipantMember(m) {
 
 // Stable synthetic id for no-signup guest members so split_between/shares/payers
 // (keyed on user_id) keep working without changes.
+export function normalizeName(name) {
+  return (name || "").trim().toLowerCase().replace(/\s+/g, " ");
+}
+
 export function generateGuestUserId() {
   if (typeof crypto !== "undefined" && crypto.randomUUID) return crypto.randomUUID();
   return "guest_" + Math.random().toString(36).slice(2) + Date.now().toString(36);
