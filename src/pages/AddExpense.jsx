@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { ArrowLeft, Loader2, RefreshCw, Plus, Check, X, Trash2 } from "lucide-react";
+import { ArrowLeft, Loader2, RefreshCw, Plus, Check, X, Trash2, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -296,6 +296,17 @@ export default function AddExpense() {
 
   const handleSubmit = async () => {
     if (!form.amount || !form.description.trim() || !form.subgroup_id) return;
+    if (needsReview) {
+      const validPayer = selectableMembers.some((m) => m.user_id === paidBy);
+      if (!validPayer) {
+        toast({
+          title: "Assign a new payer",
+          description: "This expense was paid by a removed member. Pick a current member as the payer before saving.",
+          variant: "destructive",
+        });
+        return;
+      }
+    }
     setSaving(true);
     try {
       const localAmount = parseFloat(form.amount);
@@ -392,6 +403,13 @@ export default function AddExpense() {
         payers: multiPayer && Object.keys(payers).length > 0 ? payers : null,
         line_items: lineItems && lineItems.length > 0 ? lineItems : null,
       };
+      if (isEdit && needsReview) {
+        const payerMember = selectableMembers.find((m) => m.user_id === paidBy);
+        payload.paid_by = paidBy;
+        payload.paid_by_name = payerMember?.user_name || user?.display_name || user?.full_name || "";
+        payload.paid_by_avatar_url = payerMember?.avatar_url || null;
+        payload.needs_review = false;
+      }
       if (isEdit) {
         if (isOwnerEdit) {
           const prev = await base44.entities.Expense.get(expenseId);
@@ -446,6 +464,11 @@ export default function AddExpense() {
     isEdit &&
     !!existing &&
     (isOwnerEdit || currentMember?.role === "admin" || currentMember?.role === "co_admin");
+  const needsReview = isEdit && !!existing?.needs_review;
+  const selectableMembers = needsReview
+    ? members.filter((m) => m.status !== "ghost")
+    : members;
+  const paidByIsGhost = needsReview && !!paidBy && !selectableMembers.some((m) => m.user_id === paidBy);
 
   const handleDelete = async () => {
     setDeleting(true);
@@ -504,6 +527,20 @@ export default function AddExpense() {
 
       <main className="max-w-2xl mx-auto px-4 py-6 pb-20">
         <fieldset disabled={isDemo} className="border-0 p-0 m-0 space-y-5">
+        {needsReview && (
+          <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 dark:bg-amber-900/20 dark:border-amber-800 flex items-start gap-2">
+            <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+            <div>
+              <p className="text-sm font-semibold text-amber-800 dark:text-amber-300">
+                This expense needs review
+              </p>
+              <p className="text-xs text-amber-700 dark:text-amber-400 mt-0.5">
+                It referenced a removed member. Their share was redistributed — please verify the payer and participants, then save.
+                {paidByIsGhost && " A new payer is required before you can save."}
+              </p>
+            </div>
+          </div>
+        )}
         {/* Amount + currency */}
         <div className="text-center py-4">
           <div className="flex items-center justify-center gap-2 mb-2">
@@ -779,13 +816,27 @@ export default function AddExpense() {
           </div>
           {multiPayer ? (
             <PayerPanel
-              members={members}
+              members={selectableMembers}
               payers={payers}
               onPayersChange={setPayers}
               totalPaid={masterPaid}
               currencySymbol={tripSym}
               onAddGuest={createGuestMember}
             />
+          ) : needsReview && canManage ? (
+            <Select value={paidBy || ""} onValueChange={setPaidBy}>
+              <SelectTrigger className="w-full h-10">
+                <SelectValue placeholder="Assign a new payer" />
+              </SelectTrigger>
+              <SelectContent>
+                {selectableMembers.map((m) => (
+                  <SelectItem key={m.user_id} value={m.user_id}>
+                    {m.user_name}
+                    {m.status === "guest" ? " (guest)" : ""}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           ) : !isEdit && isAdmin ? (
             <Select value={paidBy || user?.id || ""} onValueChange={setPaidBy}>
               <SelectTrigger className="w-full h-10">
@@ -821,7 +872,7 @@ export default function AddExpense() {
                     setSplitMode("exact");
                   }
                 }}
-                members={members}
+                members={selectableMembers}
                 splitBetween={splitBetween}
                 currencySymbol={sym}
               />
@@ -836,7 +887,7 @@ export default function AddExpense() {
             Choose how to share this expense across participants.
           </p>
           <SplitPanel
-            members={members}
+            members={selectableMembers}
             splitBetween={splitBetween}
             onSplitBetween={setSplitBetween}
             splitMode={splitMode}
@@ -860,7 +911,7 @@ export default function AddExpense() {
         {!isDemo && (
         <Button
           onClick={handleSubmit}
-          disabled={saving || !form.amount || !form.description.trim() || !form.subgroup_id}
+          disabled={saving || !form.amount || !form.description.trim() || !form.subgroup_id || paidByIsGhost}
           className="w-full rounded-xl h-12 text-base"
         >
           {saving ? (

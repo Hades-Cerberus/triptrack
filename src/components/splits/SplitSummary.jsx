@@ -1,9 +1,21 @@
-import React, { useMemo } from "react";
-import { TrendingUp, TrendingDown, ArrowRight, CheckCircle2 } from "lucide-react";
+import React, { useMemo, useState } from "react";
+import { TrendingUp, TrendingDown, ArrowRight, CheckCircle2, RotateCcw, AlertTriangle, Loader2, Pencil } from "lucide-react";
 import { calculateSplits } from "@/lib/splitCalculator";
 import MemberAvatar from "@/components/trips/MemberAvatar";
 import SettleButton from "@/components/expenses/SettleButton";
 import BalanceImageExport from "@/components/splits/BalanceImageExport";
+import { base44 } from "@/api/base44Client";
+import { useToast } from "@/components/ui/use-toast";
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogAction,
+  AlertDialogCancel,
+} from "@/components/ui/alert-dialog";
 
 const METHOD_OPTIONS = [
   {
@@ -23,17 +35,110 @@ const METHOD_OPTIONS = [
   },
 ];
 
-export default function SplitSummary({ trip, expenses, members, subgroups, isAdmin, onMethodChange, onSettle, readOnly }) {
+export default function SplitSummary({ trip, expenses, members, subgroups, isAdmin, onMethodChange, onSettle, readOnly, onEditExpense }) {
   const method = trip.split_method || "equal";
   const sym = trip.currency_symbol || "$";
+  const { toast } = useToast();
+  const [resetOpen, setResetOpen] = useState(false);
+  const [resetting, setResetting] = useState(false);
 
   const result = useMemo(
     () => calculateSplits(expenses, members, method, subgroups),
     [expenses, members, method, subgroups]
   );
 
+  const ghostMembers = useMemo(
+    () => members.filter((m) => m.status === "ghost"),
+    [members]
+  );
+  const flaggedExpenses = useMemo(
+    () => expenses.filter((e) => e.needs_review),
+    [expenses]
+  );
+
+  const handleReset = async () => {
+    setResetting(true);
+    try {
+      const res = await base44.functions.invoke("resetTripSplits", { trip_id: trip.id });
+      if (res.status >= 400) throw new Error(res.data?.error || "Failed");
+      const d = res.data || {};
+      toast({
+        title: "Splits reset",
+        description: `${d.ghostsDeleted || 0} removed member${(d.ghostsDeleted || 0) === 1 ? "" : "s"} purged${
+          d.expensesFlagged ? ` · ${d.expensesFlagged} expense${d.expensesFlagged === 1 ? "" : "s"} flagged for review` : ""
+        }.`,
+      });
+      setResetOpen(false);
+      if (onSettle) await onSettle();
+    } catch (e) {
+      console.error(e);
+      toast({ title: "Could not reset splits", description: e.message, variant: "destructive" });
+    }
+    setResetting(false);
+  };
+
   return (
     <div className="space-y-5">
+      {/* Needs review banner */}
+      {flaggedExpenses.length > 0 && (
+        <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 dark:bg-amber-900/20 dark:border-amber-800">
+          <div className="flex items-center gap-2 mb-1">
+            <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+            <h3 className="font-bold text-amber-800 dark:text-amber-300 text-sm">
+              {flaggedExpenses.length} expense{flaggedExpenses.length === 1 ? "" : "s"} need review
+            </h3>
+          </div>
+          <p className="text-xs text-amber-700 dark:text-amber-400 mb-2">
+            These expenses referenced a removed member. Their share was redistributed — please verify the payer and participants.
+          </p>
+          <div className="space-y-1.5">
+            {flaggedExpenses.map((e) => (
+              <button
+                key={e.id}
+                type="button"
+                onClick={() => onEditExpense?.(e)}
+                className="w-full flex items-center gap-2 p-2 rounded-lg bg-card border border-amber-200 dark:border-amber-800 hover:bg-amber-50 dark:hover:bg-amber-900/30 transition-colors text-left"
+              >
+                <Pencil className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+                <span className="flex-1 min-w-0 text-sm font-medium text-foreground truncate">
+                  {e.description}
+                </span>
+                <span className="text-sm font-bold text-foreground shrink-0">
+                  {sym}{(e.amount || 0).toFixed(2)}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Reset splits action */}
+      {ghostMembers.length > 0 && isAdmin && !readOnly && (
+        <div className="p-4 rounded-xl bg-foreground/5 border border-foreground/15">
+          <div className="flex items-start gap-3">
+            <div className="w-9 h-9 rounded-full bg-foreground/10 flex items-center justify-center shrink-0">
+              <AlertTriangle className="w-4 h-4 text-foreground" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="font-semibold text-foreground text-sm">
+                {ghostMembers.length} removed member{ghostMembers.length === 1 ? "" : "s"} affecting splits
+              </p>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                Reset to redistribute their shares among remaining members and purge their records.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setResetOpen(true)}
+            className="w-full mt-3 flex items-center justify-center gap-2 h-10 rounded-xl bg-foreground text-background font-medium text-sm hover:bg-foreground/90 transition-colors"
+          >
+            <RotateCcw className="w-4 h-4" />
+            Reset Splits
+          </button>
+        </div>
+      )}
+
       {/* Method selector */}
       <div>
         <h3 className="font-bold text-foreground mb-2">Split Method</h3>
@@ -93,20 +198,15 @@ export default function SplitSummary({ trip, expenses, members, subgroups, isAdm
           <BalanceImageExport trip={trip} result={result} sym={sym} />
         </div>
         <div className="space-y-2">
-          {result.perMember.map((pm) => {
-            const isGhost = pm.member.status === "ghost";
-            return (
+          {result.perMember.map((pm) => (
             <div
               key={pm.member.user_id}
-              className={`flex items-center gap-3 p-3 rounded-xl bg-card border border-border ${isGhost ? "opacity-60" : ""}`}
+              className="flex items-center gap-3 p-3 rounded-xl bg-card border border-border"
             >
-              <MemberAvatar name={pm.member.user_name} avatarUrl={pm.member.avatar_url} className={`w-9 h-9 ${isGhost ? "grayscale" : ""}`} textClassName="text-sm" />
+              <MemberAvatar name={pm.member.user_name} avatarUrl={pm.member.avatar_url} className="w-9 h-9" textClassName="text-sm" />
               <div className="flex-1 min-w-0">
-                <p className="font-medium text-foreground truncate flex items-center gap-1.5">
+                <p className="font-medium text-foreground truncate">
                   {pm.member.user_name}
-                  {isGhost && (
-                    <span className="text-[10px] font-medium text-muted-foreground bg-muted px-1.5 py-0.5 rounded-full">Removed</span>
-                  )}
                 </p>
                 <p className="text-xs text-muted-foreground">
                   Paid {sym}{pm.paid.toFixed(2)} · Owes {sym}{pm.owes.toFixed(2)}
@@ -130,8 +230,7 @@ export default function SplitSummary({ trip, expenses, members, subgroups, isAdm
                 )}
               </div>
             </div>
-            );
-          })}
+          ))}
         </div>
       </div>
 
@@ -213,6 +312,44 @@ export default function SplitSummary({ trip, expenses, members, subgroups, isAdm
           </div>
         </div>
       )}
+
+      {/* Reset confirmation */}
+      <AlertDialog open={resetOpen} onOpenChange={setResetOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Reset splits & purge removed members?</AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <div className="space-y-2">
+                <p>
+                  This will redistribute each removed member's share equally among the remaining participants on every affected expense, flag those expenses for your review, and permanently delete the removed member records.
+                </p>
+                <div className="rounded-lg bg-secondary/60 p-2.5">
+                  <p className="text-xs font-semibold text-foreground mb-1">
+                    {ghostMembers.length} removed member{ghostMembers.length === 1 ? "" : "s"}:
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {ghostMembers.map((g) => g.user_name || "Removed member").join(", ")}
+                  </p>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  If a removed member was the sole payer on any expense, you'll be asked to assign a new payer before that expense can be saved.
+                </p>
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={resetting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={resetting}
+              onClick={(e) => { e.preventDefault(); handleReset(); }}
+              className="gap-2"
+            >
+              {resetting ? <Loader2 className="w-4 h-4 animate-spin" /> : <RotateCcw className="w-4 h-4" />}
+              {resetting ? "Resetting…" : "Reset & Purge"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

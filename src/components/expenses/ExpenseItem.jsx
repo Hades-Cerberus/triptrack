@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Receipt, Clock, CreditCard, Pencil, History, Trash2, MessageCircle } from "lucide-react";
+import { Receipt, Clock, CreditCard, Pencil, History, Trash2, MessageCircle, AlertTriangle } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import { getAmountPaid, getAmountPending, isPartiallyPaid } from "@/lib/splitCalculator";
 import RecordPaymentDialog from "@/components/expenses/RecordPaymentDialog";
@@ -108,6 +108,12 @@ export default function ExpenseItem({
             </div>
           </div>
           <div className="text-right shrink-0">
+            {expense.needs_review && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold mb-1 bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">
+                <AlertTriangle className="w-2.5 h-2.5" />
+                Review
+              </span>
+            )}
             <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold mb-1 ${statusStyles[status]}`}>
               {statusLabel[status]}
             </span>

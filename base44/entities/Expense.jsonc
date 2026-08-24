@@ -145,6 +145,11 @@
         }
       }
     },
+    "needs_review": {
+      "type": "boolean",
+      "title": "Needs Review (flagged by reset)",
+      "default": false
+    },
     "member_user_ids": {
       "type": "array",
       "items": {

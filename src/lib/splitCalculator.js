@@ -65,6 +65,18 @@ export function isActive(e) {
   return !isSoftDeleted(e);
 }
 
+// A needs_review expense whose payer is still a removed (ghost) member is in
+// limbo — the payment can't be attributed to anyone — so it is excluded from
+// balance math until an admin reassigns the payer. Co-payer or participant-only
+// flagged expenses (already redistributed) are counted normally.
+export function isPayerUnresolved(expense, ghostIds) {
+  if (!expense.needs_review) return false;
+  const payerMap = getPayerMap(expense);
+  const payerIds = Object.keys(payerMap);
+  if (payerIds.length === 0) return true;
+  return payerIds.every((id) => ghostIds.has(id));
+}
+
 export function getExpenseParticipants(expense, subgroups, allMemberIds) {
   if (expense.split_between && expense.split_between.length > 0) {
     return expense.split_between;
@@ -158,7 +170,10 @@ export function buildMemberRoster(members, expenses, subgroups = []) {
 
 export function calculateSplits(expenses, members, method, subgroups = []) {
   members = buildMemberRoster(members, expenses, subgroups);
-  const active = expenses.filter(isActive);
+  const ghostIds = new Set(
+    members.filter((m) => m.status === "ghost").map((m) => m.user_id)
+  );
+  const active = expenses.filter((e) => isActive(e) && !isPayerUnresolved(e, ghostIds));
   const paidTotal = active.reduce((sum, e) => sum + getAmountPaid(e), 0);
   const pendingTotal = active.reduce((sum, e) => sum + getAmountPending(e), 0);
   const allMemberIds = members.map((m) => m.user_id);

@@ -529,6 +529,7 @@ export default function TripDetail() {
             readOnly={isDemo}
             onMethodChange={handleMethodChange}
             onSettle={loadData}
+            onEditExpense={(exp) => navigate(`/trip/${id}/edit/${exp.id}`)}
           />
         )}
       </main>

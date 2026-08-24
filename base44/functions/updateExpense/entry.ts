@@ -24,7 +24,7 @@ export default async function(req) {
       'amount_pending', 'due_date', 'payment_status', 'description', 'paid_by',
       'paid_by_name', 'paid_by_avatar_url', 'date', 'receipt_url',
       'split_between', 'split_mode', 'shares', 'exact_amounts', 'payers',
-      'line_items',
+      'line_items', 'needs_review',
     ];
     const clean = {};
     ALLOWED.forEach((k) => { if (payload[k] !== undefined) clean[k] = payload[k]; });
