@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { ArrowLeft, Loader2, RefreshCw, Plus, Check, X, Trash2, AlertTriangle } from "lucide-react";
+import { ArrowLeft, Loader2, RefreshCw, Plus, Check, X, Trash2, AlertTriangle, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -87,6 +87,10 @@ export default function AddExpense() {
   const [convertedTax, setConvertedTax] = useState(null);
   const [existing, setExisting] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [classifying, setClassifying] = useState(false);
+  const [aiSuggestedId, setAiSuggestedId] = useState(null);
+  const userPickedRef = useRef(false);
+  const miscRef = useRef(null);
   const { toast } = useToast();
 
   const createGuestMember = (name) => {
@@ -169,6 +173,7 @@ export default function AddExpense() {
           }
           setExisting(exp);
           setPaidBy(exp.paid_by);
+          if (exp.subgroup_id) userPickedRef.current = true;
           if (exp.original_currency && exp.original_currency !== t.currency) {
             setConvertedAmount(exp.amount);
           }
@@ -286,8 +291,75 @@ export default function AddExpense() {
     setCreatingCat(false);
   };
 
+  const ensureMiscCategory = async () => {
+    if (miscRef.current) return miscRef.current;
+    const existing = subgroups.find((s) => s.name.trim().toLowerCase() === "misc");
+    if (existing) {
+      miscRef.current = existing;
+      return existing;
+    }
+    const res = await base44.functions.invoke("createSubgroup", {
+      name: "Misc",
+      trip_id: id,
+      member_ids: members.map((m) => m.user_id),
+      color: DEFAULT_SUBGROUP_COLOR,
+      icon: "Tag",
+    });
+    if (res.status >= 400) throw new Error(res.data?.error || "Failed to create Misc");
+    const sg = res.data.record;
+    setSubgroups((prev) => [...prev, sg]);
+    miscRef.current = sg;
+    return sg;
+  };
+
+  const classifyCategory = async (title) => {
+    if (isDemo || !title.trim() || userPickedRef.current) return;
+    setClassifying(true);
+    try {
+      const res = await base44.functions.invoke("classifyExpenseCategory", {
+        trip_id: id,
+        title,
+      });
+      const data = res.data || {};
+      let targetId = null;
+      if (data.ok && data.subgroup_id && data.confidence === "high") {
+        const sg = subgroups.find((s) => s.id === data.subgroup_id);
+        if (sg) targetId = sg.id;
+      }
+      if (!targetId) {
+        const misc = await ensureMiscCategory();
+        targetId = misc.id;
+      }
+      pickSubgroup(targetId);
+      setAiSuggestedId(targetId);
+    } catch (e) {
+      console.error(e);
+    }
+    setClassifying(false);
+  };
+
+  const handleDescriptionBlur = () => {
+    classifyCategory(form.description);
+  };
+
   const handleSubmit = async () => {
-    if (!form.amount || !form.description.trim() || !form.subgroup_id) return;
+    if (!form.amount || !form.description.trim()) return;
+    let resolvedSubgroupId = form.subgroup_id;
+    let resolvedSplit = splitBetween;
+    if (!resolvedSubgroupId) {
+      try {
+        const misc = await ensureMiscCategory();
+        resolvedSubgroupId = misc.id;
+        resolvedSplit = (misc.member_ids && misc.member_ids.length > 0)
+          ? misc.member_ids
+          : members.map((m) => m.user_id);
+        setForm((f) => ({ ...f, subgroup_id: misc.id }));
+        setSplitBetween(resolvedSplit);
+      } catch (e) {
+        console.error(e);
+      }
+    }
+    if (!resolvedSubgroupId) return;
     if (needsReview) {
       const validPayer = selectableMembers.some((m) => m.user_id === paidBy);
       if (!validPayer) {
@@ -374,7 +446,7 @@ export default function AddExpense() {
 
       const payload = {
         trip_id: id,
-        subgroup_id: form.subgroup_id,
+        subgroup_id: resolvedSubgroupId,
         amount: masterAmount,
         tax: taxVal,
         original_amount: isForeign ? localAmount : null,
@@ -386,7 +458,7 @@ export default function AddExpense() {
         description: form.description.trim(),
         date: form.date,
         receipt_url: form.receipt_url || null,
-        split_between: splitBetween,
+        split_between: resolvedSplit,
         split_mode: splitMode,
         shares: splitMode === "percentage" || splitMode === "shares" ? shares : null,
         exact_amounts: splitMode === "exact" ? exactAmounts : null,
@@ -459,7 +531,7 @@ export default function AddExpense() {
     ? members.filter((m) => m.status !== "ghost")
     : members;
   const paidByIsGhost = needsReview && !!paidBy && !selectableMembers.some((m) => m.user_id === paidBy);
-  const canSave = !saving && !!form.amount && !!form.description.trim() && !!form.subgroup_id && !paidByIsGhost;
+  const canSave = !saving && !!form.amount && !!form.description.trim() && !paidByIsGhost;
 
   const handleDelete = async () => {
     setDeleting(true);
@@ -626,6 +698,7 @@ export default function AddExpense() {
               id="desc"
               value={form.description}
               onChange={(e) => update("description", e.target.value)}
+              onBlur={handleDescriptionBlur}
               placeholder="Dinner at the beach"
             />
           </div>
@@ -685,7 +758,7 @@ export default function AddExpense() {
           </div>
 
           <div>
-            <Label>Category *</Label>
+            <Label>Category</Label>
             {subgroups.length === 0 && (
               <p className="text-sm text-muted-foreground mt-1 mb-2">
                 No categories yet — create one below.
@@ -698,7 +771,11 @@ export default function AddExpense() {
                   label={sg.name}
                   selected={form.subgroup_id === sg.id}
                   color={sg.color}
-                  onClick={() => pickSubgroup(sg.id)}
+                  onClick={() => {
+                    userPickedRef.current = true;
+                    setAiSuggestedId(null);
+                    pickSubgroup(sg.id);
+                  }}
                 />
               ))}
               {DEFAULT_CATEGORIES.filter(
@@ -754,6 +831,16 @@ export default function AddExpense() {
                 </div>
               )}
             </div>
+            {classifying && (
+              <p className="text-xs text-muted-foreground mt-2 flex items-center gap-1">
+                <Loader2 className="w-3 h-3 animate-spin" /> Suggesting category…
+              </p>
+            )}
+            {aiSuggestedId && form.subgroup_id === aiSuggestedId && !classifying && (
+              <p className="text-xs text-primary/80 mt-2 flex items-center gap-1">
+                <Sparkles className="w-3 h-3" /> AI suggested — tap another category to change
+              </p>
+            )}
           </div>
         </div>
 

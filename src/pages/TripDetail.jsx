@@ -52,9 +52,9 @@ import TrashDialog from "@/components/expenses/TrashDialog";
 
 const TABS = [
   { id: "expenses", label: "Expenses", icon: Tag },
-  { id: "subgroups", label: "Categories", icon: Settings },
-  { id: "members", label: "Members", icon: Users },
   { id: "splits", label: "Splits", icon: PieChart },
+  { id: "members", label: "Members", icon: Users },
+  { id: "subgroups", label: "Categories", icon: Settings },
 ];
 
 export default function TripDetail() {
