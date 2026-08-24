@@ -17,6 +17,7 @@ import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Image } from "@/components/ui/image";
 import MemberAvatar from "@/components/trips/MemberAvatar";
+import ReadOnlyDemoBanner from "@/components/demo/ReadOnlyDemoBanner";
 import LineArtFooter from "@/components/layout/LineArtFooter";
 import ExpenseComments from "@/components/expenses/ExpenseComments";
 import EditHistoryDialog from "@/components/expenses/EditHistoryDialog";
@@ -114,6 +115,7 @@ export default function ExpenseDetail() {
   const isGhost = (uid) => memberBy(uid)?.status === "ghost";
 
   const currentMember = members.find((m) => m.user_id === user?.id);
+  const isDemo = !!trip?.is_demo;
   const canManage =
     expense.paid_by === user?.id ||
     currentMember?.role === "admin" ||
@@ -145,7 +147,7 @@ export default function ExpenseDetail() {
             <ArrowLeft className="w-5 h-5" />
           </button>
           <h1 className="font-bold text-lg text-foreground flex-1 truncate">Expense Details</h1>
-          {canManage && (
+          {canManage && !isDemo && (
             <button
               onClick={() => navigate(`/trip/${id}/edit/${expenseId}`)}
               aria-label="Edit expense"
@@ -156,6 +158,8 @@ export default function ExpenseDetail() {
           )}
         </div>
       </header>
+
+      <ReadOnlyDemoBanner visible={isDemo} />
 
       <main className="max-w-2xl mx-auto px-4 py-5 space-y-5 relative z-10">
         {/* Title + amount */}
@@ -317,6 +321,7 @@ export default function ExpenseDetail() {
         onClose={() => setShowComments(false)}
         expense={expense}
         user={user}
+        readOnly={isDemo}
       />
       <EditHistoryDialog
         open={showHistory}

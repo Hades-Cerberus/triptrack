@@ -22,6 +22,7 @@ export default async function(req) {
     if (!(trip.member_user_ids || []).includes(user.id)) {
       return Response.json({ error: 'Not a member of this trip' }, { status: 403 });
     }
+    if (trip.is_demo) return Response.json({ error: 'Demo trips are read-only' }, { status: 403 });
     const isCreator = trip.created_by_id === user.id;
     const myMembership = (await sr.entities.TripMember.filter({ trip_id: tripId, user_id: user.id }))[0];
     const isTripAdmin = myMembership && myMembership.role === 'admin';

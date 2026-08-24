@@ -53,9 +53,16 @@ export default function TripCard({
         <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent" />
       </div>
       <div className="p-4">
-        <h3 className="font-bold text-lg text-foreground truncate pr-8">
-          {trip.name}
-        </h3>
+        <div className="flex items-center gap-2 pr-8">
+          <h3 className="font-bold text-lg text-foreground truncate">
+            {trip.name}
+          </h3>
+          {trip.is_demo && (
+            <span className="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold bg-primary text-primary-foreground uppercase tracking-wide">
+              Demo
+            </span>
+          )}
+        </div>
         {trip.destination && (
           <div className="flex items-center gap-1 text-muted-foreground text-sm mt-1">
             <MapPin className="w-3.5 h-3.5" />
@@ -74,7 +81,7 @@ export default function TripCard({
         </div>
       </div>
 
-      {(isAdmin || isCoAdmin || membership) && (
+      {(isAdmin || isCoAdmin || membership) && !trip.is_demo && (
         <div className="absolute top-2 right-2 z-10" onClick={(e) => e.stopPropagation()}>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

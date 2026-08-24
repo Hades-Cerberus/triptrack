@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
-import { authorizeExpenseAction, stripBuiltins } from '../../shared/expenseAuth.ts';
+import { authorizeExpenseAction, stripBuiltins, getDemoGuardError } from '../../shared/expenseAuth.ts';
 
 export default async function(req) {
   try {
@@ -11,6 +11,9 @@ export default async function(req) {
     const auth = await authorizeExpenseAction(base44, expenseId);
     if (auth.error) return auth.error;
     const { user, sr, expense } = auth;
+
+    const demoErr = await getDemoGuardError(sr, expense.trip_id);
+    if (demoErr) return demoErr;
 
     const permanent = Boolean(body?.permanent);
 

@@ -3,6 +3,13 @@ export function stripBuiltins(o) {
   return rest;
 }
 
+// Returns a 403 Response if the trip is a read-only demo trip, otherwise null.
+export async function getDemoGuardError(sr, tripId) {
+  const trip = await sr.entities.Trip.get(tripId).catch(() => null);
+  if (trip && trip.is_demo) return Response.json({ error: 'Demo trips are read-only' }, { status: 403 });
+  return null;
+}
+
 // Returns { user, sr, expense } on success, or { error: Response } on failure.
 export async function authorizeExpenseAction(base44, expenseId) {
   const user = await base44.auth.me();

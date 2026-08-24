@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/sheet";
 import { Input } from "@/components/ui/input";
 
-export default function ExpenseComments({ open, onClose, expense, user }) {
+export default function ExpenseComments({ open, onClose, expense, user, readOnly }) {
   const [comments, setComments] = useState([]);
   const [text, setText] = useState("");
   const [loading, setLoading] = useState(false);
@@ -111,6 +111,7 @@ export default function ExpenseComments({ open, onClose, expense, user }) {
             ))
           )}
         </div>
+        {!readOnly && (
         <div className="p-4 border-t border-border flex items-center gap-2">
           <Input
             value={text}
@@ -132,6 +133,7 @@ export default function ExpenseComments({ open, onClose, expense, user }) {
             {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
           </button>
         </div>
+        )}
       </SheetContent>
     </Sheet>
   );

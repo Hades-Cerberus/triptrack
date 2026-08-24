@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Plus, Plane, LogOut, Compass, Loader2 } from "lucide-react";
+import { Plus, Plane, LogOut, Compass, Loader2, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { base44 } from "@/api/base44Client";
 import { Image } from "@/components/ui/image";
@@ -9,7 +9,6 @@ import CreateTripDialog from "@/components/trips/CreateTripDialog";
 import EditTripDialog from "@/components/trips/EditTripDialog";
 import LineArtFooter from "@/components/layout/LineArtFooter";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh";
-import { computeFriendBalances } from "@/lib/friendBalances";
 import { isActive } from "@/lib/splitCalculator";
 import MemberAvatar from "@/components/trips/MemberAvatar";
 
@@ -34,13 +33,36 @@ export default function Home() {
       });
       setMemberships(myMemberships);
       const tripIds = myMemberships.map((m) => m.trip_id);
+      let myTrips = [];
       if (tripIds.length) {
         const allTrips = await base44.entities.Trip.list();
-        const myTrips = allTrips.filter(
+        myTrips = allTrips.filter(
           (t) => tripIds.includes(t.id) && isActive(t)
         );
-        setTrips(myTrips);
-        const activeTripIds = myTrips.map((t) => t.id);
+      }
+      // Seed the demo trip on first visit if missing.
+      const hasDemo = myTrips.some((t) => t.is_demo);
+      if (!hasDemo) {
+        try {
+          const res = await base44.functions.invoke("seedDemoTrip", {});
+          if (res.status < 400 && res.data?.trip) {
+            const updatedMemberships = await base44.entities.TripMember.filter({
+              user_id: me.id,
+            });
+            setMemberships(updatedMemberships);
+            const allTrips2 = await base44.entities.Trip.list();
+            const updatedIds = updatedMemberships.map((m) => m.trip_id);
+            myTrips = allTrips2.filter(
+              (t) => updatedIds.includes(t.id) && isActive(t)
+            );
+          }
+        } catch (e) {
+          console.error(e);
+        }
+      }
+      setTrips(myTrips);
+      const activeTripIds = myTrips.map((t) => t.id);
+      if (activeTripIds.length) {
         const allExpenses = await base44.entities.Expense.list();
         const myExpenses = allExpenses.filter(
           (e) => activeTripIds.includes(e.trip_id) && isActive(e)
@@ -124,6 +146,9 @@ export default function Home() {
       console.error(e);
     }
   };
+
+  const demoTrips = trips.filter((t) => t.is_demo);
+  const realTrips = trips.filter((t) => !t.is_demo);
 
   return (
     <div
@@ -217,13 +242,38 @@ export default function Home() {
           </Link>
         </div>
 
-        {/* Trips */}
+        {/* Demo trip section */}
+        {demoTrips.length > 0 && (
+          <div className="mb-6">
+            <div className="flex items-center gap-2 mb-3">
+              <Sparkles className="w-4 h-4 text-primary" />
+              <h3 className="font-bold text-foreground">Demo Trip</h3>
+              <span className="text-xs text-muted-foreground">— explore every feature</span>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {demoTrips.map((trip) => (
+                <TripCard
+                  key={trip.id}
+                  trip={trip}
+                  memberCount={getMemberCount(trip.id)}
+                  expenseTotal={getExpenseTotal(trip.id)}
+                  membership={memberships.find((m) => m.trip_id === trip.id)}
+                  onEdit={handleEditTrip}
+                  onDelete={handleDeleteTrip}
+                  onLeave={handleLeaveTrip}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Your trips */}
         <h3 className="font-bold text-foreground mb-3">Your Trips</h3>
         {loading ? (
           <div className="flex justify-center py-12">
             <div className="w-8 h-8 border-4 border-secondary border-t-primary rounded-full animate-spin" />
           </div>
-        ) : trips.length === 0 ? (
+        ) : realTrips.length === 0 ? (
           <div className="text-center py-12 rounded-2xl border-2 border-dashed border-border">
             <Compass className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
             <p className="text-muted-foreground font-medium">No trips yet</p>
@@ -233,7 +283,7 @@ export default function Home() {
           </div>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2">
-            {trips.map((trip) => (
+            {realTrips.map((trip) => (
               <TripCard
                 key={trip.id}
                 trip={trip}

@@ -35,6 +35,7 @@ import { CURRENCIES, getCurrency } from "@/lib/currencies";
 import { DEFAULT_CATEGORIES } from "@/lib/defaultCategories";
 import { subgroupColorClasses, DEFAULT_SUBGROUP_COLOR } from "@/lib/subgroupColors";
 import ExpenseHelperChat from "@/components/expenses/ExpenseHelperChat";
+import ReadOnlyDemoBanner from "@/components/demo/ReadOnlyDemoBanner";
 import {
   isParticipantMember,
   generateGuestUserId,
@@ -440,6 +441,7 @@ export default function AddExpense() {
   const currentMember = members.find((m) => m.user_id === user?.id);
   const isAdmin = !isEdit && !!currentMember && (currentMember.role === "admin" || currentMember.role === "co_admin");
   const isOwnerEdit = isEdit && existing?.paid_by === user?.id;
+  const isDemo = !!trip?.is_demo;
   const canManage =
     isEdit &&
     !!existing &&
@@ -498,7 +500,10 @@ export default function AddExpense() {
         </div>
       </header>
 
-      <main className="max-w-2xl mx-auto px-4 py-6 pb-20 space-y-5">
+      <ReadOnlyDemoBanner visible={isDemo} />
+
+      <main className="max-w-2xl mx-auto px-4 py-6 pb-20">
+        <fieldset disabled={isDemo} className="border-0 p-0 m-0 space-y-5">
         {/* Amount + currency */}
         <div className="text-center py-4">
           <div className="flex items-center justify-center gap-2 mb-2">
@@ -852,6 +857,7 @@ export default function AddExpense() {
         </div>
 
         {/* Submit */}
+        {!isDemo && (
         <Button
           onClick={handleSubmit}
           disabled={saving || !form.amount || !form.description.trim() || !form.subgroup_id}
@@ -865,8 +871,9 @@ export default function AddExpense() {
             "Save Expense"
           )}
         </Button>
+        )}
 
-        {isEdit && canManage && (
+        {isEdit && canManage && !isDemo && (
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <Button
@@ -897,15 +904,18 @@ export default function AddExpense() {
             </AlertDialogContent>
           </AlertDialog>
         )}
-      </main>
-      <ExpenseHelperChat
+        </fieldset>
+        </main>
+        {!isDemo && (
+        <ExpenseHelperChat
         tripId={id}
         trip={trip}
         members={members}
         subgroups={subgroups}
         onApplyDraft={applyDraft}
-      />
-      <LineArtFooter />
+        />
+        )}
+        <LineArtFooter />
     </div>
   );
 }

@@ -23,7 +23,7 @@ const METHOD_OPTIONS = [
   },
 ];
 
-export default function SplitSummary({ trip, expenses, members, subgroups, isAdmin, onMethodChange, onSettle }) {
+export default function SplitSummary({ trip, expenses, members, subgroups, isAdmin, onMethodChange, onSettle, readOnly }) {
   const method = trip.split_method || "equal";
   const sym = trip.currency_symbol || "$";
 
@@ -196,6 +196,7 @@ export default function SplitSummary({ trip, expenses, members, subgroups, isAdm
                     {sym}{t.amount.toFixed(2)}
                   </span>
                 </div>
+                {!readOnly && (
                 <div className="flex justify-end">
                   <SettleButton
                     from={t.from}
@@ -206,6 +207,7 @@ export default function SplitSummary({ trip, expenses, members, subgroups, isAdm
                     onSettled={onSettle}
                   />
                 </div>
+                )}
               </div>
             ))}
           </div>

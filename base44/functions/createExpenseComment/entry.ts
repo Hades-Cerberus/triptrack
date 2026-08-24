@@ -18,6 +18,7 @@ export default async function(req) {
     const sr = base44.asServiceRole;
     const trip = await getTripIfMember(sr, tripId, user.id);
     if (!trip) return Response.json({ error: 'Not a member of this trip' }, { status: 403 });
+    if (trip.is_demo) return Response.json({ error: 'Demo trips are read-only' }, { status: 403 });
 
     const rec = await sr.entities.ExpenseComment.create({
       expense_id: expenseId,

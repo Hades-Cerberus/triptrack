@@ -6,7 +6,7 @@ import { base44 } from "@/api/base44Client";
 import { isParticipantMember } from "@/lib/splitCalculator";
 import { SUBGROUP_COLORS, DEFAULT_SUBGROUP_COLOR, subgroupColorClasses } from "@/lib/subgroupColors";
 
-export default function SubgroupManager({ subgroups, tripId, members, onChanged }) {
+export default function SubgroupManager({ subgroups, tripId, members, onChanged, readOnly }) {
   const [name, setName] = useState("");
   const [color, setColor] = useState(DEFAULT_SUBGROUP_COLOR);
   const [loading, setLoading] = useState(false);
@@ -61,6 +61,8 @@ export default function SubgroupManager({ subgroups, tripId, members, onChanged 
 
   return (
     <div className="space-y-4">
+      {!readOnly && (
+      <>
       <div className="flex gap-2">
         <Input
           value={name}
@@ -88,6 +90,8 @@ export default function SubgroupManager({ subgroups, tripId, members, onChanged 
         New subgroups start with everyone included. Tap a subgroup to choose who
         participates — expenses in it will split only among those people.
       </p>
+      </>
+      )}
       <div className="space-y-2">
         {subgroups.length === 0 && (
           <p className="text-sm text-muted-foreground text-center py-4">
@@ -115,6 +119,7 @@ export default function SubgroupManager({ subgroups, tripId, members, onChanged 
                     <Users className="w-3 h-3" />
                     {memberIds.length}
                   </span>
+                  {!readOnly && (
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
@@ -124,6 +129,7 @@ export default function SubgroupManager({ subgroups, tripId, members, onChanged 
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
+                  )}
                 </div>
               </button>
               {expanded && (

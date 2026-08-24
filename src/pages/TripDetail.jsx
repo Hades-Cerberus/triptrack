@@ -38,6 +38,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import LineArtFooter from "@/components/layout/LineArtFooter";
+import ReadOnlyDemoBanner from "@/components/demo/ReadOnlyDemoBanner";
 import PalettePicker from "@/components/trips/PalettePicker";
 import { getPaletteStyle } from "@/lib/tripPalettes";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh";
@@ -107,8 +108,9 @@ export default function TripDetail() {
   const { pull, refreshing, onTouchStart, onTouchMove, onTouchEnd } =
     usePullToRefresh(loadData);
 
+  const isDemo = !!trip?.is_demo;
   const canManage =
-    currentMember?.role === "admin" || currentMember?.role === "co_admin";
+    !isDemo && (currentMember?.role === "admin" || currentMember?.role === "co_admin");
   const sym = trip?.currency_symbol || "$";
 
   const updateExpenseOptimistic = (expId, patch) => {
@@ -118,7 +120,7 @@ export default function TripDetail() {
   };
 
   const canManageExpense = (e) =>
-    !!user && (e.paid_by === user.id || currentMember?.role === "admin" || currentMember?.role === "co_admin");
+    !isDemo && !!user && (e.paid_by === user.id || currentMember?.role === "admin" || currentMember?.role === "co_admin");
 
   const handleDeleteExpense = async (exp) => {
     const snapshot = expenses;
@@ -268,6 +270,7 @@ export default function TripDetail() {
               </p>
             )}
           </div>
+          {!isDemo && (
           <button
             onClick={handleShare}
             aria-label="Share trip"
@@ -275,6 +278,7 @@ export default function TripDetail() {
           >
             <Share2 className="w-5 h-5" />
           </button>
+          )}
           <button
             onClick={() => setShowExport(true)}
             aria-label="Export trip report"
@@ -284,6 +288,8 @@ export default function TripDetail() {
           </button>
         </div>
       </header>
+
+      <ReadOnlyDemoBanner visible={isDemo} />
 
       <main className="max-w-2xl mx-auto px-4 py-4 relative z-10">
         {/* Total banner */}
@@ -422,6 +428,7 @@ export default function TripDetail() {
                         subgroupName={getSubgroupName(e.subgroup_id)}
                         currentUserId={user?.id}
                         canManage={canManageExpense(e)}
+                        readOnly={isDemo}
                         onOpen={(exp) =>
                           navigate(`/trip/${id}/expense/${exp.id}`)
                         }
@@ -452,6 +459,7 @@ export default function TripDetail() {
                             subgroupName={getSubgroupName(e.subgroup_id)}
                             currentUserId={user?.id}
                             canManage={canManageExpense(e)}
+                            readOnly={isDemo}
                             onOpen={(exp) =>
                               navigate(`/trip/${id}/expense/${exp.id}`)
                             }
@@ -479,12 +487,14 @@ export default function TripDetail() {
             tripId={id}
             members={members}
             onChanged={loadData}
+            readOnly={isDemo}
           />
         )}
 
         {tab === "members" && (
           <div className="space-y-4">
-            <PalettePicker trip={trip} onChange={handlePaletteChange} />
+            {!isDemo && <PalettePicker trip={trip} onChange={handlePaletteChange} />}
+            {!isDemo && (
             <div className="p-4 rounded-xl bg-secondary/50 border border-border">
               <p className="text-sm text-muted-foreground">
                 Share this invite code with friends so they can join:
@@ -498,10 +508,11 @@ export default function TripDetail() {
                 </Button>
               </div>
             </div>
+            )}
             <MemberManager
               tripId={id}
               members={members}
-              currentMember={currentMember}
+              currentMember={isDemo ? null : currentMember}
               onChanged={loadData}
               onOptimisticMembers={setMembers}
             />
@@ -515,6 +526,7 @@ export default function TripDetail() {
             members={members}
             subgroups={subgroups}
             isAdmin={canManage}
+            readOnly={isDemo}
             onMethodChange={handleMethodChange}
             onSettle={loadData}
           />
@@ -524,6 +536,7 @@ export default function TripDetail() {
       <LineArtFooter />
 
       {/* Floating add button */}
+      {!isDemo && (
       <button
         onClick={() => navigate(`/trip/${id}/add`)}
         aria-label="Add expense"
@@ -532,6 +545,7 @@ export default function TripDetail() {
       >
         <Plus className="w-6 h-6" />
       </button>
+      )}
 
       <ExportDialog
         open={showExport}

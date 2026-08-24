@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
-import { authorizeExpenseAction, stripBuiltins } from '../../shared/expenseAuth.ts';
+import { authorizeExpenseAction, stripBuiltins, getDemoGuardError } from '../../shared/expenseAuth.ts';
 import { buildParticipantNames } from '../../shared/guestMerge.ts';
 
 export default async function(req) {
@@ -13,6 +13,9 @@ export default async function(req) {
     const auth = await authorizeExpenseAction(base44, expense_id);
     if (auth.error) return auth.error;
     const { user, sr, expense } = auth;
+
+    const demoErr = await getDemoGuardError(sr, expense.trip_id);
+    if (demoErr) return demoErr;
 
     // Whitelist editable fields — never accept trip_id, id, created_by_id,
     // soft_deleted, deleted_at, or member_user_ids from the client.

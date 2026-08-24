@@ -29,6 +29,7 @@ export default function ExpenseItem({
   onShowHistory,
   onShowComments,
   onOpen,
+  readOnly,
 }) {
   const [showPay, setShowPay] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -36,7 +37,7 @@ export default function ExpenseItem({
   const paid = getAmountPaid(expense);
   const pending = getAmountPending(expense);
   const partial = isPartiallyPaid(expense);
-  const manageable = canManage || (currentUserId && expense.paid_by === currentUserId);
+  const manageable = !readOnly && (canManage || (currentUserId && expense.paid_by === currentUserId));
   const hasOriginal = expense.original_currency && expense.original_amount != null;
   const status = partial ? "partial" : expense.payment_status === "pending" ? "pending" : "paid";
   const statusStyles = {
@@ -210,7 +211,7 @@ export default function ExpenseItem({
               </AlertDialogContent>
             </AlertDialog>
           )}
-          {partial && (
+          {partial && !readOnly && (
             <button
               onClick={() => setShowPay(true)}
               aria-label="Record payment"
