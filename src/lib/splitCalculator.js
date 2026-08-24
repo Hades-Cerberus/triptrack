@@ -204,8 +204,13 @@ export function calculateSplits(expenses, members, method, subgroups = []) {
     pending: round2(pendingByMember[m.user_id] || 0),
   }));
 
+  // Ghost (removed) members still factor into the balance math above so active
+  // members' balances reflect ghost-paid expenses, but they are hidden from the
+  // settlement page entirely — both the per-member list and the settlement plan.
+  const visiblePerMember = perMember.filter((pm) => pm.member.status !== "ghost");
+
   if (method === "simple") {
-    perMember.forEach((pm) => {
+    visiblePerMember.forEach((pm) => {
       pm.owes = pm.paid;
       pm.balance = 0;
     });
@@ -213,38 +218,38 @@ export function calculateSplits(expenses, members, method, subgroups = []) {
       total: round2(paidTotal),
       pendingTotal: round2(pendingTotal),
       share: null,
-      perMember,
+      perMember: visiblePerMember,
       pendingByMember,
       transactions: [],
       methodLabel: "Simple — Each pays their own",
     };
   }
 
-  perMember.forEach((pm) => {
+  visiblePerMember.forEach((pm) => {
     pm.owes = round2(owesByMember[pm.member.user_id] || 0);
     pm.balance = round2(pm.paid - pm.owes);
   });
 
-  const avgShare = members.length > 0 ? paidTotal / members.length : 0;
+  const avgShare = visiblePerMember.length > 0 ? paidTotal / visiblePerMember.length : 0;
 
   if (method === "equal") {
     return {
       total: round2(paidTotal),
       pendingTotal: round2(pendingTotal),
       share: round2(avgShare),
-      perMember,
+      perMember: visiblePerMember,
       pendingByMember,
       transactions: [],
       methodLabel: "Equal — Split among participants",
     };
   }
 
-  const transactions = settleDebts(perMember);
+  const transactions = settleDebts(visiblePerMember);
   return {
     total: round2(paidTotal),
     pendingTotal: round2(pendingTotal),
     share: round2(avgShare),
-    perMember,
+    perMember: visiblePerMember,
     pendingByMember,
     transactions,
     methodLabel: "Debt Settlement — Minimized transactions",

@@ -81,7 +81,7 @@ export default function SplitSummary({ trip, expenses, members, subgroups, isAdm
             {result.share ? "Per Person" : "Members"}
           </p>
           <p className="text-2xl font-bold text-foreground">
-            {result.share ? `${sym}${result.share.toFixed(2)}` : members.length}
+            {result.share ? `${sym}${result.share.toFixed(2)}` : result.perMember.length}
           </p>
         </div>
       </div>
