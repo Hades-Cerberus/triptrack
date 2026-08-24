@@ -19,11 +19,6 @@ import {
 
 const METHOD_OPTIONS = [
   {
-    value: "simple",
-    label: "Simple",
-    desc: "Each person is responsible for what they personally paid. No redistribution.",
-  },
-  {
     value: "equal",
     label: "Equal Split",
     desc: "Each expense divided among its subgroup participants. Shows who's above/below their share.",
@@ -35,8 +30,9 @@ const METHOD_OPTIONS = [
   },
 ];
 
-export default function SplitSummary({ trip, expenses, members, subgroups, isAdmin, onMethodChange, onSettle, readOnly, onEditExpense }) {
+export default function SplitSummary({ trip, expenses, members, subgroups, isAdmin, isCoAdmin, onMethodChange, onSettle, readOnly, onEditExpense }) {
   const method = trip.split_method || "equal";
+  const canChooseMethod = isAdmin || isCoAdmin;
   const sym = trip.currency_symbol || "$";
   const { toast } = useToast();
   const [resetOpen, setResetOpen] = useState(false);
@@ -146,7 +142,8 @@ export default function SplitSummary({ trip, expenses, members, subgroups, isAdm
         </div>
       )}
 
-      {/* Method selector */}
+      {/* Method selector — admins & co-admins only */}
+      {canChooseMethod && !readOnly && (
       <div>
         <h3 className="font-bold text-foreground mb-2">Split Method</h3>
         <div className="space-y-2">
@@ -154,13 +151,12 @@ export default function SplitSummary({ trip, expenses, members, subgroups, isAdm
             <button
               key={opt.value}
               type="button"
-              disabled={!isAdmin}
               onClick={() => onMethodChange(opt.value)}
               className={`w-full text-left p-3 rounded-xl border-2 transition-all ${
                 method === opt.value
                   ? "border-primary bg-primary/5"
                   : "border-border bg-card hover:border-primary/40"
-              } ${!isAdmin ? "opacity-70 cursor-default" : ""}`}
+              }`}
             >
               <div className="flex items-center justify-between">
                 <span className="font-semibold text-foreground">{opt.label}</span>
@@ -172,12 +168,8 @@ export default function SplitSummary({ trip, expenses, members, subgroups, isAdm
             </button>
           ))}
         </div>
-        {!isAdmin && (
-          <p className="text-xs text-muted-foreground mt-2">
-            Only the group admin can change the split method.
-          </p>
-        )}
       </div>
+      )}
 
       {/* Summary stats */}
       <div className="grid grid-cols-2 gap-3">

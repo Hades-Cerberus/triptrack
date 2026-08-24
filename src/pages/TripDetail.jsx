@@ -526,6 +526,7 @@ export default function TripDetail() {
             members={members}
             subgroups={subgroups}
             isAdmin={canManage}
+            isCoAdmin={!!currentMember && currentMember.role === "co_admin"}
             readOnly={isDemo}
             onMethodChange={handleMethodChange}
             onSettle={loadData}

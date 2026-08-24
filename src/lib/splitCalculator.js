@@ -247,18 +247,6 @@ export function calculateSplits(expenses, members, method, subgroups = []) {
 
   const avgShare = visiblePerMember.length > 0 ? paidTotal / visiblePerMember.length : 0;
 
-  if (method === "equal") {
-    return {
-      total: round2(paidTotal),
-      pendingTotal: round2(pendingTotal),
-      share: round2(avgShare),
-      perMember: visiblePerMember,
-      pendingByMember,
-      transactions: [],
-      methodLabel: "Equal — Split among participants",
-    };
-  }
-
   const transactions = settleDebts(visiblePerMember);
   return {
     total: round2(paidTotal),
@@ -267,7 +255,7 @@ export function calculateSplits(expenses, members, method, subgroups = []) {
     perMember: visiblePerMember,
     pendingByMember,
     transactions,
-    methodLabel: "Debt Settlement — Minimized transactions",
+    methodLabel: method === "equal" ? "Equal — Split among participants" : "Debt Settlement — Minimized transactions",
   };
 }
 
