@@ -79,6 +79,21 @@ export default function SplitSummary({ trip, expenses, members, subgroups, isAdm
 
   return (
     <div className="space-y-5">
+      {/* Header with persistent Reset button */}
+      <div className="flex items-center justify-between">
+        <h2 className="font-bold text-foreground text-lg">Settlements</h2>
+        {isAdmin && !readOnly && (
+          <button
+            type="button"
+            onClick={() => setResetOpen(true)}
+            className="flex items-center gap-1.5 h-9 px-3 rounded-lg border border-border bg-card text-foreground text-sm font-medium hover:bg-secondary/60 transition-colors"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            Reset Splits
+          </button>
+        )}
+      </div>
+
       {/* Needs review banner */}
       {flaggedExpenses.length > 0 && (
         <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 dark:bg-amber-900/20 dark:border-amber-800">
@@ -112,7 +127,7 @@ export default function SplitSummary({ trip, expenses, members, subgroups, isAdm
         </div>
       )}
 
-      {/* Reset splits action */}
+      {/* Ghost members warning (conditional — disappears once purged) */}
       {ghostMembers.length > 0 && isAdmin && !readOnly && (
         <div className="p-4 rounded-xl bg-foreground/5 border border-foreground/15">
           <div className="flex items-start gap-3">
@@ -128,14 +143,6 @@ export default function SplitSummary({ trip, expenses, members, subgroups, isAdm
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => setResetOpen(true)}
-            className="w-full mt-3 flex items-center justify-center gap-2 h-10 rounded-xl bg-foreground text-background font-medium text-sm hover:bg-foreground/90 transition-colors"
-          >
-            <RotateCcw className="w-4 h-4" />
-            Reset Splits
-          </button>
         </div>
       )}
 
