@@ -119,6 +119,46 @@ export async function isMemberReferenced(sr, tripId, userId): Promise<boolean> {
   return false;
 }
 
+// Relaxed name match for guest/member auto-merge: a short guest name matches a
+// longer real name that contains it (case/whitespace-insensitive). True on
+// equality, full-string containment, or one token set being a subset of the other.
+export function relaxedNameMatch(a?: string, b?: string): boolean {
+  const na = normalizeName(a);
+  const nb = normalizeName(b);
+  if (!na || !nb) return false;
+  if (na === nb) return true;
+  if (na.includes(nb) || nb.includes(na)) return true;
+  const ta = na.split(' ');
+  const tb = nb.split(' ');
+  const sa = new Set(ta);
+  const sb = new Set(tb);
+  if (ta.every((t) => sb.has(t)) || tb.every((t) => sa.has(t))) return true;
+  return false;
+}
+
+// Builds a denormalized participant_names map (user_id -> display name) for an
+// expense from the trip's current TripMember rows, covering every id in
+// paid_by, split_between, shares, exact_amounts, payers, and line_items.
+export async function buildParticipantNames(sr, tripId, expenseData) {
+  const members = await sr.entities.TripMember.filter({ trip_id: tripId });
+  const nameById = {};
+  members.forEach((m) => { if (m.user_id && m.user_name) nameById[m.user_id] = m.user_name; });
+  const ids = new Set<string>();
+  if (expenseData.paid_by) ids.add(expenseData.paid_by);
+  if (Array.isArray(expenseData.split_between)) expenseData.split_between.forEach((id) => ids.add(id));
+  if (expenseData.shares) Object.keys(expenseData.shares).forEach((id) => ids.add(id));
+  if (expenseData.exact_amounts) Object.keys(expenseData.exact_amounts).forEach((id) => ids.add(id));
+  if (expenseData.payers) Object.keys(expenseData.payers).forEach((id) => ids.add(id));
+  if (Array.isArray(expenseData.line_items)) {
+    expenseData.line_items.forEach((li) => {
+      if (Array.isArray(li.assigned_to)) li.assigned_to.forEach((id) => ids.add(id));
+    });
+  }
+  const participant_names = {};
+  ids.forEach((id) => { if (nameById[id]) participant_names[id] = nameById[id]; });
+  return participant_names;
+}
+
 // Fuzzy name comparison for guest/member auto-merge on join: matches on
 // trimmed, case-insensitive equality; per-token Levenshtein distance <= 1; or
 // identical token sets regardless of order.

@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 import { authorizeExpenseAction, stripBuiltins } from '../../shared/expenseAuth.ts';
+import { buildParticipantNames } from '../../shared/guestMerge.ts';
 
 export default async function(req) {
   try {
@@ -41,6 +42,8 @@ export default async function(req) {
       clean.paid_by_name = payer.user_name || clean.paid_by_name || expense.paid_by_name;
       clean.paid_by_avatar_url = payer.avatar_url || clean.paid_by_avatar_url || null;
     }
+
+    clean.participant_names = await buildParticipantNames(sr, expense.trip_id, { ...expense, ...clean });
 
     const updated = await sr.entities.Expense.update(expense_id, clean);
     await sr.entities.ExpenseEditLog.create({

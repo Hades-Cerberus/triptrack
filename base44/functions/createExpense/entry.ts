@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 import { getTripIfMember } from '../../shared/membershipSync.ts';
+import { buildParticipantNames } from '../../shared/guestMerge.ts';
 
 // Creates an expense on a trip the caller belongs to. paid_by is forced to the
 // caller (never trusted from the client), and member_user_ids is injected from
@@ -58,6 +59,8 @@ export default async function(req) {
     }
 
     ALLOWED.forEach((k) => { if (body[k] !== undefined) payload[k] = body[k]; });
+
+    payload.participant_names = await buildParticipantNames(sr, tripId, payload);
 
     const rec = await sr.entities.Expense.create(payload);
     await sr.entities.ExpenseEditLog.create({

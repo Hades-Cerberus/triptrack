@@ -33,7 +33,7 @@ import {
   GitMerge,
 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
-import { normalizeName } from "@/lib/splitCalculator";
+import { relaxedNameMatch } from "@/lib/splitCalculator";
 
 const ROLES = [
   { value: "admin", label: "Admin", icon: Crown },
@@ -89,7 +89,7 @@ export default function MemberMenu({ member, currentMember, members, tripId, onC
       m.id !== member.id &&
       m.user_id &&
       (!m.status || m.status === "claimed") &&
-      normalizeName(m.user_name) === normalizeName(member.user_name)
+      relaxedNameMatch(m.user_name, member.user_name)
   );
   const canMergeDuplicate =
     canManage && member.status === "guest" && mergeCandidates.length > 0;
@@ -243,7 +243,7 @@ export default function MemberMenu({ member, currentMember, members, tripId, onC
                 setOpen(false);
               }}
             >
-              <GitMerge className="w-4 h-4" /> Merge duplicate
+              <GitMerge className="w-4 h-4" /> Merge into member
             </DropdownMenuItem>
           )}
           {canChangeRole && (
@@ -334,7 +334,7 @@ export default function MemberMenu({ member, currentMember, members, tripId, onC
       <Dialog open={mergeOpen} onOpenChange={setMergeOpen}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle>Merge duplicate</DialogTitle>
+            <DialogTitle>Merge into member</DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
             <p className="text-sm text-muted-foreground">

@@ -25,6 +25,23 @@ export function generateGuestUserId() {
   return "guest_" + Math.random().toString(36).slice(2) + Date.now().toString(36);
 }
 
+// Relaxed name match for guest/member auto-merge: a short guest name matches a
+// longer real name that contains it (case/whitespace-insensitive). True on
+// equality, full-string containment, or one token set being a subset of the other.
+export function relaxedNameMatch(a, b) {
+  const na = normalizeName(a);
+  const nb = normalizeName(b);
+  if (!na || !nb) return false;
+  if (na === nb) return true;
+  if (na.includes(nb) || nb.includes(na)) return true;
+  const ta = na.split(" ");
+  const tb = nb.split(" ");
+  const sa = new Set(ta);
+  const sb = new Set(tb);
+  if (ta.every((t) => sb.has(t)) || tb.every((t) => sa.has(t))) return true;
+  return false;
+}
+
 export function getAmountPaid(e) {
   const status = e.payment_status || "paid";
   if (status === "pending") return 0;
@@ -111,15 +128,20 @@ export function buildMemberRoster(members, expenses, subgroups = []) {
   const roster = members.filter(isParticipantMember);
   const byId = {};
   roster.forEach((m) => { byId[m.user_id] = m; });
-  const fallbackName = {};
+  const nameFor = {};
   (expenses || []).forEach((e) => {
-    if (e.paid_by && e.paid_by_name) fallbackName[e.paid_by] = e.paid_by_name;
+    if (e.paid_by && e.paid_by_name) nameFor[e.paid_by] = e.paid_by_name;
+    if (e.participant_names && typeof e.participant_names === "object") {
+      Object.entries(e.participant_names).forEach(([uid, nm]) => {
+        if (uid && nm && !nameFor[uid]) nameFor[uid] = nm;
+      });
+    }
   });
   const ensure = (uid) => {
     if (!uid || byId[uid]) return;
     byId[uid] = {
       user_id: uid,
-      user_name: fallbackName[uid] || "Unknown participant",
+      user_name: nameFor[uid] || "Removed member",
       status: "ghost",
       avatar_url: null,
     };

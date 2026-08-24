@@ -68,6 +68,14 @@
       "type": "string",
       "title": "Paid By Avatar URL"
     },
+    "participant_names": {
+      "type": "object",
+      "title": "Participant Display Names (user_id -> name)",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "default": {}
+    },
     "date": {
       "type": "string",
       "format": "date",
