@@ -9,7 +9,7 @@ import {
   SheetDescription,
 } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
-import MemberAvatar from "@/components/trips/MemberAvatar";
+import CaptureAvatar from "@/components/splits/CaptureAvatar";
 import { getPaletteStyle } from "@/lib/tripPalettes";
 
 function round2(n) {
@@ -68,26 +68,25 @@ function CaptureCard({ trip, result, sym, mode }) {
               {result.perMember.map((pm) => (
                 <div
                   key={pm.member.user_id}
-                  className="flex items-center gap-3 p-2.5 rounded-lg bg-card border border-border"
+                  className="flex items-center gap-4 p-3.5 rounded-lg bg-card border border-border"
                 >
-                  <MemberAvatar
+                  <CaptureAvatar
                     name={pm.member.user_name}
                     avatarUrl={pm.member.avatar_url}
-                    className="w-8 h-8"
-                    textClassName="text-xs"
+                    size={36}
                   />
-                  <div className="flex-1 min-w-0 pr-2">
-                    <p className="font-medium text-foreground text-sm break-words leading-snug">
+                  <div className="flex-1 min-w-0">
+                    <p className="font-medium text-foreground text-sm break-words leading-normal">
                       {pm.member.user_name}
                     </p>
-                    <p className="text-[11px] text-muted-foreground break-words leading-snug">
+                    <p className="text-[11px] text-muted-foreground break-words leading-normal mt-0.5">
                       Paid {sym}
                       {pm.paid.toFixed(2)} · Owes {sym}
                       {pm.owes.toFixed(2)}
                     </p>
                   </div>
                   <span
-                    className={`text-sm font-semibold whitespace-nowrap shrink-0 ${
+                    className={`text-sm font-semibold whitespace-nowrap shrink-0 ml-2 ${
                       pm.balance > 0.01
                         ? "text-success"
                         : pm.balance < -0.01
@@ -116,24 +115,22 @@ function CaptureCard({ trip, result, sym, mode }) {
                   key={i}
                   className="p-2.5 rounded-lg bg-accent/10 border border-accent/20"
                 >
-                  <div className="flex items-center gap-2">
-                    <MemberAvatar
+                  <div className="flex items-center gap-2.5">
+                    <CaptureAvatar
                       name={t.from.user_name}
                       avatarUrl={t.from.avatar_url}
-                      className="w-7 h-7 shrink-0"
-                      textClassName="text-[10px]"
+                      size={30}
                     />
-                    <span className="font-medium text-foreground text-sm break-words leading-snug flex-1 min-w-0">
+                    <span className="font-medium text-foreground text-sm break-words leading-normal flex-1 min-w-0">
                       {t.from.user_name}
                     </span>
                     <ArrowRight className="w-4 h-4 text-accent shrink-0" />
-                    <MemberAvatar
+                    <CaptureAvatar
                       name={t.to.user_name}
                       avatarUrl={t.to.avatar_url}
-                      className="w-7 h-7 shrink-0"
-                      textClassName="text-[10px]"
+                      size={30}
                     />
-                    <span className="font-medium text-foreground text-sm break-words leading-snug flex-1 min-w-0">
+                    <span className="font-medium text-foreground text-sm break-words leading-normal flex-1 min-w-0">
                       {t.to.user_name}
                     </span>
                   </div>
@@ -282,9 +279,9 @@ export default function BalanceImageExport({ trip, result, sym }) {
       {/* Off-screen render-only node used for capture */}
       <div
         aria-hidden
-        style={{ position: "fixed", left: "-10000px", top: 0, width: 520, pointerEvents: "none" }}
+        style={{ position: "fixed", left: "-10000px", top: 0, width: 560, pointerEvents: "none" }}
       >
-        <div ref={captureRef} style={{ width: 520 }}>
+        <div ref={captureRef} style={{ width: 560 }}>
           <CaptureCard trip={trip} result={result} sym={sym} mode={busy || "combined"} />
         </div>
       </div>
