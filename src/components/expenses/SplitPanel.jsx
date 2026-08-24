@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Plus } from "lucide-react";
+import { Plus, Check } from "lucide-react";
 import MemberAvatar from "@/components/trips/MemberAvatar";
 import { Input } from "@/components/ui/input";
 
@@ -98,7 +98,7 @@ export default function SplitPanel({
               className={`flex items-center gap-2 p-2.5 rounded-xl border transition-colors ${
                 checked
                   ? "border-primary bg-primary/5"
-                  : "border-border bg-card opacity-50"
+                  : "border-border bg-card opacity-60"
               }`}
             >
               <button
@@ -106,13 +106,20 @@ export default function SplitPanel({
                 onClick={() => onSplitBetween(toggle(splitBetween, m.user_id))}
                 className="flex items-center gap-2 flex-1 min-w-0 text-left"
               >
-                <MemberAvatar
-                  name={m.user_name}
-                  avatarUrl={m.avatar_url}
-                  className="w-8 h-8"
-                  textClassName="text-xs"
-                />
-                <span className="font-medium text-foreground text-sm truncate">
+                <div className="relative shrink-0">
+                  <MemberAvatar
+                    name={m.user_name}
+                    avatarUrl={m.avatar_url}
+                    className={`w-8 h-8 ${checked ? "" : "opacity-50"}`}
+                    textClassName="text-xs"
+                  />
+                  {checked && (
+                    <span className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-positive border-2 border-card flex items-center justify-center">
+                      <Check className="w-2.5 h-2.5 text-positive-foreground" strokeWidth={3} />
+                    </span>
+                  )}
+                </div>
+                <span className={`font-medium text-sm truncate ${checked ? "text-foreground" : "text-muted-foreground"}`}>
                   {m.user_name}
                 </span>
               </button>

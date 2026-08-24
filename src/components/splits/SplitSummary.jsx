@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { TrendingUp, TrendingDown, ArrowRight, CheckCircle2, RotateCcw, AlertTriangle, Loader2, Pencil } from "lucide-react";
 import { calculateSplits } from "@/lib/splitCalculator";
+import { memberBalanceColor, transactionAmountColor } from "@/lib/statusColors";
 import MemberAvatar from "@/components/trips/MemberAvatar";
 import SettleButton from "@/components/expenses/SettleButton";
 import BalanceImageExport from "@/components/splits/BalanceImageExport";
@@ -30,7 +31,7 @@ const METHOD_OPTIONS = [
   },
 ];
 
-export default function SplitSummary({ trip, expenses, members, subgroups, isAdmin, isCoAdmin, onMethodChange, onSettle, readOnly, onEditExpense }) {
+export default function SplitSummary({ trip, expenses, members, subgroups, isAdmin, isCoAdmin, currentUserId, onMethodChange, onSettle, readOnly, onEditExpense }) {
   const method = trip.split_method || "equal";
   const canChooseMethod = isAdmin || isCoAdmin;
   const sym = trip.currency_symbol || "$";
@@ -197,15 +198,18 @@ export default function SplitSummary({ trip, expenses, members, subgroups, isAdm
           <BalanceImageExport trip={trip} result={result} sym={sym} />
         </div>
         <div className="space-y-2">
-          {result.perMember.map((pm) => (
+          {result.perMember.map((pm) => {
+            const isMe = pm.member.user_id === currentUserId;
+            const balColor = memberBalanceColor(pm.balance, isMe);
+            return (
             <div
               key={pm.member.user_id}
-              className="flex items-center gap-3 p-3 rounded-xl bg-card border border-border"
+              className={`flex items-center gap-3 p-3 rounded-xl bg-card border ${isMe ? "border-primary/40 bg-primary/5" : "border-border"}`}
             >
               <MemberAvatar name={pm.member.user_name} avatarUrl={pm.member.avatar_url} className="w-9 h-9" textClassName="text-sm" />
               <div className="flex-1 min-w-0">
                 <p className="font-medium text-foreground truncate">
-                  {pm.member.user_name}
+                  {pm.member.user_name}{isMe ? " (you)" : ""}
                 </p>
                 <p className="text-xs text-muted-foreground">
                   Paid {sym}{pm.paid.toFixed(2)} · Owes {sym}{pm.owes.toFixed(2)}
@@ -213,12 +217,12 @@ export default function SplitSummary({ trip, expenses, members, subgroups, isAdm
               </div>
               <div className="text-right shrink-0">
                 {pm.balance > 0.01 ? (
-                  <span className="flex items-center gap-1 text-success font-semibold text-sm">
+                  <span className={`flex items-center gap-1 font-semibold text-sm ${balColor}`}>
                     <TrendingUp className="w-3.5 h-3.5" />
                     +{sym}{pm.balance.toFixed(2)}
                   </span>
                 ) : pm.balance < -0.01 ? (
-                  <span className="flex items-center gap-1 text-foreground font-semibold text-sm">
+                  <span className={`flex items-center gap-1 font-semibold text-sm ${balColor}`}>
                     <TrendingDown className="w-3.5 h-3.5" />
                     {sym}{pm.balance.toFixed(2)}
                   </span>
@@ -229,7 +233,8 @@ export default function SplitSummary({ trip, expenses, members, subgroups, isAdm
                 )}
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       </div>
 
@@ -290,7 +295,7 @@ export default function SplitSummary({ trip, expenses, members, subgroups, isAdm
                   <span className="font-medium text-foreground text-sm">
                     {t.to.user_name}
                   </span>
-                  <span className="ml-auto font-bold text-accent">
+                  <span className={`ml-auto font-bold ${transactionAmountColor(currentUserId, t.from.user_id, t.to.user_id)}`}>
                     {sym}{t.amount.toFixed(2)}
                   </span>
                 </div>

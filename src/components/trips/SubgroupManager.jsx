@@ -3,16 +3,22 @@ import { Tag, Plus, Trash2, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { base44 } from "@/api/base44Client";
-import { isParticipantMember } from "@/lib/splitCalculator";
+import { isParticipantMember, getAmountPaid } from "@/lib/splitCalculator";
 import { SUBGROUP_COLORS, DEFAULT_SUBGROUP_COLOR, subgroupColorClasses } from "@/lib/subgroupColors";
 
-export default function SubgroupManager({ subgroups, tripId, members, onChanged, readOnly }) {
+export default function SubgroupManager({ subgroups, tripId, members, expenses = [], currencySymbol = "$", onChanged, readOnly }) {
   const [name, setName] = useState("");
   const [color, setColor] = useState(DEFAULT_SUBGROUP_COLOR);
   const [loading, setLoading] = useState(false);
   const [expandedId, setExpandedId] = useState(null);
 
   const claimedMembers = members.filter(isParticipantMember);
+  const sym = currencySymbol;
+
+  const totalFor = (sgId) =>
+    (expenses || [])
+      .filter((e) => e.subgroup_id === sgId && !e.soft_deleted)
+      .reduce((s, e) => s + getAmountPaid(e), 0);
 
   const handleAdd = async () => {
     if (!name.trim()) return;
@@ -56,9 +62,6 @@ export default function SubgroupManager({ subgroups, tripId, members, onChanged,
     }
   };
 
-  const getMemberName = (uid) =>
-    claimedMembers.find((m) => m.user_id === uid)?.user_name || "?";
-
   return (
     <div className="space-y-4">
       {!readOnly && (
@@ -67,7 +70,7 @@ export default function SubgroupManager({ subgroups, tripId, members, onChanged,
         <Input
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="New subgroup (e.g. Alcohol)"
+          placeholder="New category (e.g. Food)"
           onKeyDown={(e) => e.key === "Enter" && handleAdd()}
         />
         <Button onClick={handleAdd} disabled={loading || !name.trim()} size="icon">
@@ -87,55 +90,62 @@ export default function SubgroupManager({ subgroups, tripId, members, onChanged,
         ))}
       </div>
       <p className="text-xs text-muted-foreground">
-        New subgroups start with everyone included. Tap a subgroup to choose who
+        New categories start with everyone included. Tap a category to choose who
         participates — expenses in it will split only among those people.
       </p>
       </>
       )}
-      <div className="space-y-2">
-        {subgroups.length === 0 && (
-          <p className="text-sm text-muted-foreground text-center py-4">
-            No subgroups yet. Create categories like Food, Lodging, Alcohol...
-          </p>
-        )}
+      {subgroups.length === 0 && (
+        <p className="text-sm text-muted-foreground text-center py-4">
+          No categories yet. Create categories like Food, Lodging, Transport…
+        </p>
+      )}
+      <div className="grid grid-cols-2 gap-3">
         {subgroups.map((sg) => {
           const memberIds = sg.member_ids || [];
           const expanded = expandedId === sg.id;
           return (
             <div
               key={sg.id}
-              className={`rounded-xl border overflow-hidden ${subgroupColorClasses(sg.color)}`}
+              className="rounded-2xl bg-card border border-border shadow-sm overflow-hidden"
             >
               <button
                 onClick={() => setExpandedId(expanded ? null : sg.id)}
-                className="w-full flex items-center justify-between px-3 py-2.5"
+                className="w-full p-3 text-left"
               >
-                <div className="flex items-center gap-2">
-                  <Tag className="w-4 h-4" />
-                  <span className="font-medium">{sg.name}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="flex items-center gap-1 text-xs opacity-80">
-                    <Users className="w-3 h-3" />
-                    {memberIds.length}
-                  </span>
-                  {!readOnly && (
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleDelete(sg.id);
-                    }}
-                    className="opacity-60 hover:opacity-100"
+                <div className="flex items-start justify-between">
+                  <div
+                    className={`w-10 h-10 rounded-full flex items-center justify-center ${subgroupColorClasses(sg.color)}`}
                   >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                    <Tag className="w-4 h-4" />
+                  </div>
+                  {!readOnly && (
+                    <span
+                      role="button"
+                      tabIndex={0}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDelete(sg.id);
+                      }}
+                      className="text-muted-foreground/50 hover:text-destructive p-1"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </span>
                   )}
                 </div>
+                <p className="font-semibold text-foreground mt-2 truncate">{sg.name}</p>
+                <p className="text-sm font-bold text-foreground mt-0.5">
+                  {sym}{totalFor(sg.id).toFixed(2)}
+                </p>
+                <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1">
+                  <Users className="w-3 h-3" />
+                  {memberIds.length} member{memberIds.length === 1 ? "" : "s"}
+                </p>
               </button>
               {expanded && (
-                <div className="px-3 pb-3 pt-1 bg-white/40 space-y-1.5">
-                  <p className="text-xs font-medium opacity-70 mb-1">
-                    Who shares expenses in this subgroup?
+                <div className="px-3 pb-3 pt-1 border-t border-border/60 space-y-1.5">
+                  <p className="text-xs font-medium text-muted-foreground mb-1">
+                    Who shares expenses here?
                   </p>
                   {claimedMembers.map((m) => {
                     const active = memberIds.includes(m.user_id);
@@ -146,19 +156,19 @@ export default function SubgroupManager({ subgroups, tripId, members, onChanged,
                         onClick={() => toggleMember(sg, m.user_id)}
                         className={`w-full flex items-center gap-2 p-2 rounded-lg border transition-colors ${
                           active
-                            ? "border-current/30 bg-white/70"
-                            : "border-transparent bg-white/20 opacity-50"
+                            ? "border-primary/30 bg-primary/5"
+                            : "border-transparent bg-secondary/40 opacity-60"
                         }`}
                       >
                         <div className="w-7 h-7 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center text-white font-bold text-xs">
                           {(m.user_name || "?").charAt(0).toUpperCase()}
                         </div>
-                        <span className="text-sm font-medium flex-1 text-left">
+                        <span className="text-sm font-medium flex-1 text-left text-foreground">
                           {m.user_name}
                         </span>
                         {active && (
-                          <div className="w-4 h-4 rounded-full bg-primary flex items-center justify-center">
-                            <svg className="w-2.5 h-2.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+                          <div className="w-4 h-4 rounded-full bg-positive flex items-center justify-center">
+                            <svg className="w-2.5 h-2.5 text-positive-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
                               <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                             </svg>
                           </div>

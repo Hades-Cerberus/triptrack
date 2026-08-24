@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { Home as HomeIcon, Compass, User } from "lucide-react";
 
 const AUTH_PATHS = ["/login", "/register", "/forgot-password", "/reset-password", "/share"];
+const HIDDEN_PATTERNS = [/^\/trip\/[^/]+\/(add|edit)/];
 
 const TABS = [
   { to: "/", label: "Home", icon: HomeIcon },
@@ -13,6 +14,7 @@ const TABS = [
 export default function BottomTabBar() {
   const { pathname } = useLocation();
   if (AUTH_PATHS.includes(pathname)) return null;
+  if (HIDDEN_PATTERNS.some((re) => re.test(pathname))) return null;
 
   return (
     <nav

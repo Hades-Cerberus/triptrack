@@ -9,6 +9,7 @@ import ReceiptUpload from "@/components/expenses/ReceiptUpload";
 import SplitPanel from "@/components/expenses/SplitPanel";
 import PayerPanel from "@/components/expenses/PayerPanel";
 import LineItemEditor from "@/components/expenses/LineItemEditor";
+import CategoryChip from "@/components/trips/CategoryChip";
 import MemberAvatar from "@/components/trips/MemberAvatar";
 import LineArtFooter from "@/components/layout/LineArtFooter";
 import { useToast } from "@/components/ui/use-toast";
@@ -33,7 +34,7 @@ import {
 } from "@/components/ui/select";
 import { CURRENCIES, getCurrency } from "@/lib/currencies";
 import { DEFAULT_CATEGORIES } from "@/lib/defaultCategories";
-import { subgroupColorClasses, DEFAULT_SUBGROUP_COLOR } from "@/lib/subgroupColors";
+import { DEFAULT_SUBGROUP_COLOR } from "@/lib/subgroupColors";
 import ExpenseHelperChat from "@/components/expenses/ExpenseHelperChat";
 import ReadOnlyDemoBanner from "@/components/demo/ReadOnlyDemoBanner";
 import {
@@ -44,6 +45,8 @@ import {
 function round2(n) {
   return Math.round((n + Number.EPSILON) * 100) / 100;
 }
+
+const CARD_CLS = "rounded-2xl bg-card border border-border shadow-sm p-4 space-y-4";
 
 export default function AddExpense() {
   const { id, expenseId } = useParams();
@@ -86,8 +89,6 @@ export default function AddExpense() {
   const [deleting, setDeleting] = useState(false);
   const { toast } = useToast();
 
-  // Create a no-signup guest member on the fly (used by Split/Payer panels).
-  // Returns the optimistic member so the caller can append its user_id immediately.
   const createGuestMember = (name) => {
     const clean = name.trim();
     if (!clean) return null;
@@ -180,7 +181,6 @@ export default function AddExpense() {
 
   const update = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
-  // Live currency conversion when amount or local currency changes (and differs from trip currency)
   useEffect(() => {
     const tripCurrency = trip?.currency;
     const amt = parseFloat(form.amount);
@@ -286,14 +286,6 @@ export default function AddExpense() {
     setCreatingCat(false);
   };
 
-  const toggleMember = (userId) => {
-    setSplitBetween((prev) =>
-      prev.includes(userId)
-        ? prev.filter((u) => u !== userId)
-        : [...prev, userId]
-    );
-  };
-
   const handleSubmit = async () => {
     if (!form.amount || !form.description.trim() || !form.subgroup_id) return;
     if (needsReview) {
@@ -328,7 +320,6 @@ export default function AddExpense() {
           amountPending < 0.01 ? "paid" : amountPaid > 0 ? "partial" : "pending";
         dueDate = form.dueDate || null;
       }
-      // Validate unequal splits against the master (paid) amount.
       const paidForValidation = amountPaid;
       if (splitMode === "percentage") {
         const sumPct = splitBetween.reduce((s, u) => s + (shares[u] || 0), 0);
@@ -365,7 +356,6 @@ export default function AddExpense() {
         }
       }
 
-      // Validate multi-payer amounts sum to the paid total.
       if (multiPayer && Object.keys(payers).length > 0) {
         const sumPayers = Object.values(payers).reduce(
           (s, v) => s + (parseFloat(v) || 0),
@@ -469,6 +459,7 @@ export default function AddExpense() {
     ? members.filter((m) => m.status !== "ghost")
     : members;
   const paidByIsGhost = needsReview && !!paidBy && !selectableMembers.some((m) => m.user_id === paidBy);
+  const canSave = !saving && !!form.amount && !!form.description.trim() && !!form.subgroup_id && !paidByIsGhost;
 
   const handleDelete = async () => {
     setDeleting(true);
@@ -506,7 +497,7 @@ export default function AddExpense() {
   return (
     <div className="min-h-screen bg-background">
       <header
-        className="sticky top-0 z-10 bg-background/80 backdrop-blur-md border-b border-border"
+        className="sticky top-0 z-20 bg-background/80 backdrop-blur-md border-b border-border"
         style={{ paddingTop: "env(safe-area-inset-top)" }}
       >
         <div className="max-w-2xl mx-auto px-4 py-3 flex items-center gap-3">
@@ -520,409 +511,394 @@ export default function AddExpense() {
           <h1 className="font-bold text-lg text-foreground">
             {isEdit ? "Edit Expense" : "Add Expense"}
           </h1>
+          {!isDemo && (
+            <Button
+              onClick={handleSubmit}
+              disabled={!canSave}
+              className="ml-auto rounded-xl h-9 px-4"
+            >
+              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : isEdit ? "Update" : "Save"}
+            </Button>
+          )}
         </div>
       </header>
 
       <ReadOnlyDemoBanner visible={isDemo} />
 
-      <main className="max-w-2xl mx-auto px-4 py-6 pb-20">
-        <fieldset disabled={isDemo} className="border-0 p-0 m-0 space-y-5">
+      <main className="max-w-2xl mx-auto px-4 py-5 pb-28">
+        <fieldset disabled={isDemo} className="border-0 p-0 m-0 space-y-4">
         {needsReview && (
-          <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 dark:bg-amber-900/20 dark:border-amber-800 flex items-start gap-2">
-            <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+          <div className="p-3 rounded-2xl bg-warning/10 border border-warning/30 flex items-start gap-2">
+            <AlertTriangle className="w-4 h-4 text-warning shrink-0 mt-0.5" />
             <div>
-              <p className="text-sm font-semibold text-amber-800 dark:text-amber-300">
+              <p className="text-sm font-semibold text-warning">
                 This expense needs review
               </p>
-              <p className="text-xs text-amber-700 dark:text-amber-400 mt-0.5">
+              <p className="text-xs text-warning/80 mt-0.5">
                 It referenced a removed member. Their share was redistributed — please verify the payer and participants, then save.
                 {paidByIsGhost && " A new payer is required before you can save."}
               </p>
             </div>
           </div>
         )}
-        {/* Amount + currency */}
-        <div className="text-center py-4">
-          <div className="flex items-center justify-center gap-2 mb-2">
-            <span className="text-sm text-muted-foreground">Currency</span>
-            <Select
-              value={form.localCurrency}
-              onValueChange={(v) => update("localCurrency", v)}
-            >
-              <SelectTrigger className="w-[110px] h-8 text-sm">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {CURRENCIES.map((c) => (
-                  <SelectItem key={c.code} value={c.code}>
-                    {c.code}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <Label className="text-muted-foreground text-sm">Amount</Label>
-          <div className="flex items-center justify-center gap-1 mt-2">
-            <span className="text-3xl font-bold text-muted-foreground">{sym}</span>
-            <Input
-              type="number"
-              inputMode="decimal"
-              step="0.01"
-              value={form.amount}
-              onChange={(e) => update("amount", e.target.value)}
-              placeholder="0.00"
-              className="text-3xl font-bold text-center border-0 border-b-2 rounded-none focus-visible:ring-0 max-w-[200px]"
-              autoFocus
-            />
-          </div>
-          {autoFilled && (
-            <p className="text-xs text-primary/70 mt-1">Auto-filled from receipt</p>
-          )}
-          {isForeign && (
-            <p className="text-xs text-muted-foreground mt-2 flex items-center justify-center gap-1">
-              {converting ? (
-                <>
-                  <RefreshCw className="w-3 h-3 animate-spin" />
-                  Converting…
-                </>
-              ) : convertedAmount != null ? (
-                <>
-                  ≈ {tripSym}
-                  {convertedAmount.toFixed(2)} {trip.currency}
-                </>
-              ) : (
-                <span className="text-amber-600">
-                  Conversion needs internet — will use entered amount
-                </span>
-              )}
-            </p>
-          )}
-        </div>
 
-        {/* Tax */}
-        <div>
-          <Label htmlFor="tax">Tax (optional)</Label>
-          <div className="flex items-center gap-2 mt-1">
-            <span className="text-muted-foreground">{sym}</span>
-            <Input
-              id="tax"
-              type="number"
-              inputMode="decimal"
-              step="0.01"
-              value={form.tax}
-              onChange={(e) => update("tax", e.target.value)}
-              placeholder="0.00"
-            />
-          </div>
-          <p className="text-xs text-muted-foreground mt-1">
-            Split proportionally across selected members.
-          </p>
-        </div>
-
-        {/* Description */}
-        <div>
-          <Label htmlFor="desc">What was it for?</Label>
-          <Input
-            id="desc"
-            value={form.description}
-            onChange={(e) => update("description", e.target.value)}
-            placeholder="Dinner at the beach"
-          />
-        </div>
-
-        {/* Date */}
-        <div>
-          <Label htmlFor="date">Date</Label>
-          <Input
-            id="date"
-            type="date"
-            value={form.date}
-            onChange={(e) => update("date", e.target.value)}
-          />
-        </div>
-
-        {/* Partial / future payment */}
-        <div className="p-3 rounded-xl bg-secondary/50 border border-border">
-          <label className="flex items-center gap-2 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={form.isPartial}
-              onChange={(e) => update("isPartial", e.target.checked)}
-              className="w-4 h-4 rounded accent-primary"
-            />
-            <span className="text-sm font-medium text-foreground">
-              Partial / future payment
-            </span>
-          </label>
-          {form.isPartial && (
-            <>
-              <p className="text-xs text-muted-foreground mt-1 mb-3">
-                Track an expense that isn't fully paid yet (e.g. rent with a
-                deposit and a balance due later).
+        {/* Card 1 — Amount & Category */}
+        <div className={CARD_CLS}>
+          <div className="text-center">
+            <div className="flex items-center justify-center gap-2 mb-2">
+              <span className="text-sm text-muted-foreground">Currency</span>
+              <Select
+                value={form.localCurrency}
+                onValueChange={(v) => update("localCurrency", v)}
+              >
+                <SelectTrigger className="w-[110px] h-8 text-sm">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {CURRENCIES.map((c) => (
+                    <SelectItem key={c.code} value={c.code}>
+                      {c.code}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <Label className="text-muted-foreground text-sm">Amount</Label>
+            <div className="flex items-center justify-center gap-1 mt-2">
+              <span className="text-3xl font-bold text-muted-foreground">{sym}</span>
+              <Input
+                type="number"
+                inputMode="decimal"
+                step="0.01"
+                value={form.amount}
+                onChange={(e) => update("amount", e.target.value)}
+                placeholder="0.00"
+                className="text-3xl font-bold text-center border-0 border-b-2 rounded-none focus-visible:ring-0 max-w-[200px]"
+                autoFocus
+              />
+            </div>
+            {autoFilled && (
+              <p className="text-xs text-primary/70 mt-1">Auto-filled from receipt</p>
+            )}
+            {isForeign && (
+              <p className="text-xs text-muted-foreground mt-2 flex items-center justify-center gap-1">
+                {converting ? (
+                  <>
+                    <RefreshCw className="w-3 h-3 animate-spin" />
+                    Converting…
+                  </>
+                ) : convertedAmount != null ? (
+                  <>
+                    ≈ {tripSym}
+                    {convertedAmount.toFixed(2)} {trip.currency}
+                  </>
+                ) : (
+                  <span className="text-warning">
+                    Conversion needs internet — will use entered amount
+                  </span>
+                )}
               </p>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <Label htmlFor="amount-paid">Amount paid so far ({tripSym})</Label>
-                  <Input
-                    id="amount-paid"
-                    type="number"
-                    step="0.01"
-                    value={form.amountPaid}
-                    onChange={(e) => update("amountPaid", e.target.value)}
-                    placeholder="0.00"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="due-date">Due date (optional)</Label>
-                  <Input
-                    id="due-date"
-                    type="date"
-                    value={form.dueDate}
-                    onChange={(e) => update("dueDate", e.target.value)}
-                  />
-                </div>
-              </div>
-            </>
-          )}
-        </div>
-
-        {/* Subgroup (required) */}
-        <div>
-          <Label>Category *</Label>
-          {subgroups.length === 0 && (
-            <p className="text-sm text-muted-foreground mt-1 mb-2">
-              No categories yet — create one below.
-            </p>
-          )}
-          <div className="flex gap-2 flex-wrap mt-1 items-center">
-            {subgroups.map((sg) => (
-              <button
-                key={sg.id}
-                type="button"
-                onClick={() => pickSubgroup(sg.id)}
-                className={`px-3 py-1.5 rounded-full text-sm font-medium border transition-colors ${
-                  form.subgroup_id === sg.id
-                    ? "bg-primary text-primary-foreground border-primary"
-                    : subgroupColorClasses(sg.color)
-                }`}
-              >
-                {sg.name}
-              </button>
-            ))}
-            {DEFAULT_CATEGORIES.filter(
-              (c) =>
-                !subgroups.some(
-                  (s) => s.name.toLowerCase() === c.name.toLowerCase()
-                )
-            ).map((cat) => (
-              <button
-                key={`sug-${cat.name}`}
-                type="button"
-                disabled={creatingCat}
-                onClick={() => createSuggestion(cat)}
-                className="px-3 py-1.5 rounded-full text-sm font-medium border border-dashed border-muted-foreground/40 text-muted-foreground hover:bg-secondary/60 transition-colors disabled:opacity-50"
-              >
-                + {cat.name}
-              </button>
-            ))}
-            {!showNewCat ? (
-              <button
-                type="button"
-                onClick={() => setShowNewCat(true)}
-                className="px-3 py-1.5 rounded-full text-sm font-medium border-2 border-dashed border-primary/50 text-primary flex items-center gap-1 hover:bg-primary/5 transition-colors"
-              >
-                <Plus className="w-3.5 h-3.5" /> New
-              </button>
-            ) : (
-              <div className="flex items-center gap-1">
-                <Input
-                  autoFocus
-                  value={newCatName}
-                  onChange={(e) => setNewCatName(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") { e.preventDefault(); createCategory(); }
-                    if (e.key === "Escape") { setShowNewCat(false); setNewCatName(""); }
-                  }}
-                  placeholder="Category name"
-                  className="h-8 w-36 text-sm"
-                />
-                <button
-                  type="button"
-                  onClick={createCategory}
-                  disabled={!newCatName.trim() || creatingCat}
-                  className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center disabled:opacity-50"
-                >
-                  {creatingCat ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => { setShowNewCat(false); setNewCatName(""); }}
-                  className="w-8 h-8 rounded-full bg-secondary text-muted-foreground flex items-center justify-center"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
             )}
           </div>
-        </div>
 
-        {/* Receipt */}
-        <div>
-          <Label>Receipt Photo (optional)</Label>
-          <div className="mt-1">
-            <ReceiptUpload
-              receiptUrl={form.receipt_url}
-              onUpload={(url) => update("receipt_url", url)}
-              onExtracted={(data) => {
-                setForm((f) => {
-                  const next = { ...f };
-                  if (data.amount != null) next.amount = String(data.amount);
-                  if (data.tax != null) next.tax = String(data.tax);
-                  if (data.description) next.description = data.description;
-                  if (data.date) next.date = data.date;
-                  if (data.currency) next.localCurrency = data.currency;
-                  return next;
-                });
-                if (data.line_items && data.line_items.length > 0) {
-                  setLineItems(
-                    data.line_items.map((li) => ({
-                      description: li.description || "",
-                      amount: li.amount || 0,
-                      assigned_to: [],
-                    }))
-                  );
-                }
-                if (data && (data.amount || data.description || data.date || data.tax)) {
-                  setAutoFilled(true);
-                }
-              }}
+          <div>
+            <Label htmlFor="tax">Tax (optional)</Label>
+            <div className="flex items-center gap-2 mt-1">
+              <span className="text-muted-foreground">{sym}</span>
+              <Input
+                id="tax"
+                type="number"
+                inputMode="decimal"
+                step="0.01"
+                value={form.tax}
+                onChange={(e) => update("tax", e.target.value)}
+                placeholder="0.00"
+              />
+            </div>
+            <p className="text-xs text-muted-foreground mt-1">
+              Split proportionally across selected members.
+            </p>
+          </div>
+
+          <div>
+            <Label htmlFor="desc">What was it for?</Label>
+            <Input
+              id="desc"
+              value={form.description}
+              onChange={(e) => update("description", e.target.value)}
+              placeholder="Dinner at the beach"
             />
           </div>
-        </div>
 
-        {/* Who paid (multi-payer) */}
-        <div>
-          <div className="flex items-center justify-between mb-2">
-            <Label>Who paid?</Label>
+          <div>
+            <Label htmlFor="date">Date</Label>
+            <Input
+              id="date"
+              type="date"
+              value={form.date}
+              onChange={(e) => update("date", e.target.value)}
+            />
+          </div>
+
+          <div className="rounded-xl bg-secondary/40 border border-border p-3">
             <label className="flex items-center gap-2 cursor-pointer">
-              <span className="text-xs text-muted-foreground">Split payment</span>
               <input
                 type="checkbox"
-                checked={multiPayer}
-                onChange={(e) => toggleMultiPayer(e.target.checked)}
+                checked={form.isPartial}
+                onChange={(e) => update("isPartial", e.target.checked)}
                 className="w-4 h-4 rounded accent-primary"
               />
+              <span className="text-sm font-medium text-foreground">
+                Partial / future payment
+              </span>
             </label>
+            {form.isPartial && (
+              <>
+                <p className="text-xs text-muted-foreground mt-1 mb-3">
+                  Track an expense that isn't fully paid yet (e.g. rent with a
+                  deposit and a balance due later).
+                </p>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <Label htmlFor="amount-paid">Amount paid so far ({tripSym})</Label>
+                    <Input
+                      id="amount-paid"
+                      type="number"
+                      step="0.01"
+                      value={form.amountPaid}
+                      onChange={(e) => update("amountPaid", e.target.value)}
+                      placeholder="0.00"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="due-date">Due date (optional)</Label>
+                    <Input
+                      id="due-date"
+                      type="date"
+                      value={form.dueDate}
+                      onChange={(e) => update("dueDate", e.target.value)}
+                    />
+                  </div>
+                </div>
+              </>
+            )}
           </div>
-          {multiPayer ? (
-            <PayerPanel
+
+          <div>
+            <Label>Category *</Label>
+            {subgroups.length === 0 && (
+              <p className="text-sm text-muted-foreground mt-1 mb-2">
+                No categories yet — create one below.
+              </p>
+            )}
+            <div className="flex gap-2 flex-wrap mt-2 items-center">
+              {subgroups.map((sg) => (
+                <CategoryChip
+                  key={sg.id}
+                  label={sg.name}
+                  selected={form.subgroup_id === sg.id}
+                  color={sg.color}
+                  onClick={() => pickSubgroup(sg.id)}
+                />
+              ))}
+              {DEFAULT_CATEGORIES.filter(
+                (c) =>
+                  !subgroups.some(
+                    (s) => s.name.toLowerCase() === c.name.toLowerCase()
+                  )
+              ).map((cat) => (
+                <CategoryChip
+                  key={`sug-${cat.name}`}
+                  label={cat.name}
+                  variant="suggested"
+                  disabled={creatingCat}
+                  onClick={() => createSuggestion(cat)}
+                  icon={<Plus className="w-3 h-3" />}
+                />
+              ))}
+              {!showNewCat ? (
+                <CategoryChip
+                  label="New"
+                  variant="add"
+                  onClick={() => setShowNewCat(true)}
+                  icon={<Plus className="w-3 h-3" />}
+                />
+              ) : (
+                <div className="flex items-center gap-1">
+                  <Input
+                    autoFocus
+                    value={newCatName}
+                    onChange={(e) => setNewCatName(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") { e.preventDefault(); createCategory(); }
+                      if (e.key === "Escape") { setShowNewCat(false); setNewCatName(""); }
+                    }}
+                    placeholder="Category name"
+                    className="h-8 w-36 text-sm"
+                  />
+                  <button
+                    type="button"
+                    onClick={createCategory}
+                    disabled={!newCatName.trim() || creatingCat}
+                    className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center disabled:opacity-50"
+                  >
+                    {creatingCat ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setShowNewCat(false); setNewCatName(""); }}
+                    className="w-8 h-8 rounded-full bg-secondary text-muted-foreground flex items-center justify-center"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Card 2 — Payer & Split */}
+        <div className={CARD_CLS}>
+          <div>
+            <div className="flex items-center justify-between mb-2">
+              <Label>Who paid?</Label>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <span className="text-xs text-muted-foreground">Split payment</span>
+                <input
+                  type="checkbox"
+                  checked={multiPayer}
+                  onChange={(e) => toggleMultiPayer(e.target.checked)}
+                  className="w-4 h-4 rounded accent-primary"
+                />
+              </label>
+            </div>
+            {multiPayer ? (
+              <PayerPanel
+                members={selectableMembers}
+                payers={payers}
+                onPayersChange={setPayers}
+                totalPaid={masterPaid}
+                currencySymbol={tripSym}
+                onAddGuest={createGuestMember}
+              />
+            ) : needsReview && canManage ? (
+              <Select value={paidBy || ""} onValueChange={setPaidBy}>
+                <SelectTrigger className="w-full h-10">
+                  <SelectValue placeholder="Assign a new payer" />
+                </SelectTrigger>
+                <SelectContent>
+                  {selectableMembers.map((m) => (
+                    <SelectItem key={m.user_id} value={m.user_id}>
+                      {m.user_name}
+                      {m.status === "guest" ? " (guest)" : ""}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            ) : !isEdit && isAdmin ? (
+              <Select value={paidBy || user?.id || ""} onValueChange={setPaidBy}>
+                <SelectTrigger className="w-full h-10">
+                  <SelectValue placeholder="Select who paid" />
+                </SelectTrigger>
+                <SelectContent>
+                  {members.map((m) => (
+                    <SelectItem key={m.user_id} value={m.user_id}>
+                      {m.user_name}
+                      {m.status === "guest" ? " (guest)" : ""}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                {user?.display_name || user?.full_name || "You"} paid this expense.
+              </p>
+            )}
+          </div>
+
+          <div>
+            <Label>Split</Label>
+            <p className="text-xs text-muted-foreground mb-2">
+              Choose how to share this expense across participants.
+            </p>
+            <SplitPanel
               members={selectableMembers}
-              payers={payers}
-              onPayersChange={setPayers}
-              totalPaid={masterPaid}
+              splitBetween={splitBetween}
+              onSplitBetween={setSplitBetween}
+              splitMode={splitMode}
+              onSplitModeChange={(m) => {
+                setSplitMode(m);
+                if (m === "exact" && lineItems.length > 0) {
+                  // keep exact amounts from line items
+                }
+              }}
+              shares={shares}
+              onSharesChange={setShares}
+              exactAmounts={exactAmounts}
+              onExactAmountsChange={setExactAmounts}
+              totalAmount={masterPaid}
               currencySymbol={tripSym}
               onAddGuest={createGuestMember}
             />
-          ) : needsReview && canManage ? (
-            <Select value={paidBy || ""} onValueChange={setPaidBy}>
-              <SelectTrigger className="w-full h-10">
-                <SelectValue placeholder="Assign a new payer" />
-              </SelectTrigger>
-              <SelectContent>
-                {selectableMembers.map((m) => (
-                  <SelectItem key={m.user_id} value={m.user_id}>
-                    {m.user_name}
-                    {m.status === "guest" ? " (guest)" : ""}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          ) : !isEdit && isAdmin ? (
-            <Select value={paidBy || user?.id || ""} onValueChange={setPaidBy}>
-              <SelectTrigger className="w-full h-10">
-                <SelectValue placeholder="Select who paid" />
-              </SelectTrigger>
-              <SelectContent>
-                {members.map((m) => (
-                  <SelectItem key={m.user_id} value={m.user_id}>
-                    {m.user_name}
-                    {m.status === "guest" ? " (guest)" : ""}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              {user?.display_name || user?.full_name || "You"} paid this expense.
-            </p>
-          )}
+          </div>
         </div>
 
-        {/* Receipt line items (itemized) */}
-        {lineItems.length > 0 && (
+        {/* Card 3 — Receipt */}
+        <div className={CARD_CLS}>
           <div>
-            <Label>Receipt Items</Label>
+            <Label>Receipt Photo (optional)</Label>
             <div className="mt-1">
-              <LineItemEditor
-                lineItems={lineItems}
-                onLineItemsChange={(items, totals) => {
-                  setLineItems(items);
-                  if (totals) {
-                    setExactAmounts(totals);
-                    setSplitMode("exact");
+              <ReceiptUpload
+                receiptUrl={form.receipt_url}
+                onUpload={(url) => update("receipt_url", url)}
+                onExtracted={(data) => {
+                  setForm((f) => {
+                    const next = { ...f };
+                    if (data.amount != null) next.amount = String(data.amount);
+                    if (data.tax != null) next.tax = String(data.tax);
+                    if (data.description) next.description = data.description;
+                    if (data.date) next.date = data.date;
+                    if (data.currency) next.localCurrency = data.currency;
+                    return next;
+                  });
+                  if (data.line_items && data.line_items.length > 0) {
+                    setLineItems(
+                      data.line_items.map((li) => ({
+                        description: li.description || "",
+                        amount: li.amount || 0,
+                        assigned_to: [],
+                      }))
+                    );
+                  }
+                  if (data && (data.amount || data.description || data.date || data.tax)) {
+                    setAutoFilled(true);
                   }
                 }}
-                members={selectableMembers}
-                splitBetween={splitBetween}
-                currencySymbol={sym}
               />
             </div>
           </div>
-        )}
 
-        {/* Split */}
-        <div>
-          <Label>Split</Label>
-          <p className="text-xs text-muted-foreground mb-2">
-            Choose how to share this expense across participants.
-          </p>
-          <SplitPanel
-            members={selectableMembers}
-            splitBetween={splitBetween}
-            onSplitBetween={setSplitBetween}
-            splitMode={splitMode}
-            onSplitModeChange={(m) => {
-              setSplitMode(m);
-              if (m === "exact" && lineItems.length > 0) {
-                // keep exact amounts from line items
-              }
-            }}
-            shares={shares}
-            onSharesChange={setShares}
-            exactAmounts={exactAmounts}
-            onExactAmountsChange={setExactAmounts}
-            totalAmount={masterPaid}
-            currencySymbol={tripSym}
-            onAddGuest={createGuestMember}
-          />
-        </div>
-
-        {/* Submit */}
-        {!isDemo && (
-        <Button
-          onClick={handleSubmit}
-          disabled={saving || !form.amount || !form.description.trim() || !form.subgroup_id || paidByIsGhost}
-          className="w-full rounded-xl h-12 text-base"
-        >
-          {saving ? (
-            <Loader2 className="w-5 h-5 animate-spin" />
-          ) : isEdit ? (
-            "Update Expense"
-          ) : (
-            "Save Expense"
+          {lineItems.length > 0 && (
+            <div>
+              <Label>Receipt Items</Label>
+              <div className="mt-1">
+                <LineItemEditor
+                  lineItems={lineItems}
+                  onLineItemsChange={(items, totals) => {
+                    setLineItems(items);
+                    if (totals) {
+                      setExactAmounts(totals);
+                      setSplitMode("exact");
+                    }
+                  }}
+                  members={selectableMembers}
+                  splitBetween={splitBetween}
+                  currencySymbol={sym}
+                />
+              </div>
+            </div>
           )}
-        </Button>
-        )}
+        </div>
 
         {isEdit && canManage && !isDemo && (
           <AlertDialog>
@@ -956,17 +932,17 @@ export default function AddExpense() {
           </AlertDialog>
         )}
         </fieldset>
-        </main>
-        {!isDemo && (
-        <ExpenseHelperChat
-        tripId={id}
-        trip={trip}
-        members={members}
-        subgroups={subgroups}
-        onApplyDraft={applyDraft}
-        />
-        )}
-        <LineArtFooter />
+      </main>
+      {!isDemo && (
+      <ExpenseHelperChat
+      tripId={id}
+      trip={trip}
+      members={members}
+      subgroups={subgroups}
+      onApplyDraft={applyDraft}
+      />
+      )}
+      <LineArtFooter />
     </div>
   );
 }

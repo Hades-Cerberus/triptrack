@@ -21,6 +21,20 @@ export const SUBGROUP_COLOR_MAP = {
 
 export const DEFAULT_SUBGROUP_COLOR = "purple";
 
+// Solid fill + colored ring for selected category chips.
+export const SUBGROUP_SOLID_MAP = {
+  purple: "bg-primary text-primary-foreground border-primary ring-2 ring-primary/30",
+  crimson: "bg-accent text-accent-foreground border-accent ring-2 ring-accent/30",
+  midnight: "bg-foreground text-background border-foreground ring-2 ring-foreground/30",
+  gainsboro: "bg-secondary text-secondary-foreground border-border ring-2 ring-border",
+  lavender: "bg-primary/80 text-primary-foreground border-primary/80 ring-2 ring-primary/30",
+  rose: "bg-accent/80 text-accent-foreground border-accent/80 ring-2 ring-accent/30",
+};
+
+export function subgroupSolidClasses(color) {
+  return SUBGROUP_SOLID_MAP[color] || SUBGROUP_SOLID_MAP[DEFAULT_SUBGROUP_COLOR];
+}
+
 // Resolve a stored color key to classes, falling back to the default for any
 // legacy key (e.g. "orange") from before the palette migration.
 export function subgroupColorClasses(color) {

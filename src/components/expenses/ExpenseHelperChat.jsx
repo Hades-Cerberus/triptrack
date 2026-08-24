@@ -226,14 +226,15 @@ export default function ExpenseHelperChat({
   return (
     <>
       {!open && (
-        <button
-          onClick={openPanel}
-          aria-label="Expense helper"
-          className="fixed right-4 bottom-24 z-40 w-14 h-14 rounded-full bg-primary text-primary-foreground shadow-lg flex items-center justify-center active:scale-95 transition-transform"
-        >
-          <span className="absolute inset-0 rounded-full animate-ping bg-primary/40 opacity-75" />
-          <Sparkles className="w-6 h-6 relative" />
-        </button>
+      <button
+        onClick={openPanel}
+        aria-label="Expense helper"
+        style={{ bottom: "calc(env(safe-area-inset-bottom) + 1rem)", right: "1rem" }}
+        className="fixed z-50 w-14 h-14 rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30 flex items-center justify-center active:scale-95 transition-transform"
+      >
+        <span className="absolute inset-0 rounded-full animate-ping bg-primary/40 opacity-75" />
+        <Sparkles className="w-6 h-6 relative" />
+      </button>
       )}
 
       {open && (

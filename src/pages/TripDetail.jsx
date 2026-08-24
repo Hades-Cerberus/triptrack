@@ -486,6 +486,8 @@ export default function TripDetail() {
             subgroups={subgroups}
             tripId={id}
             members={members}
+            expenses={expenses}
+            currencySymbol={sym}
             onChanged={loadData}
             readOnly={isDemo}
           />
@@ -527,6 +529,7 @@ export default function TripDetail() {
             subgroups={subgroups}
             isAdmin={canManage}
             isCoAdmin={!!currentMember && currentMember.role === "co_admin"}
+            currentUserId={user?.id}
             readOnly={isDemo}
             onMethodChange={handleMethodChange}
             onSettle={loadData}
